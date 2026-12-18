@@ -29,9 +29,13 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # The browser build relinks the native runtime (SkiaSharp, HarfBuzz), which needs Emscripten.
+      # global.json pins the 10.0 SDK line; the runner image also has newer SDKs.
+      # The browser build relinks the native runtime (SkiaSharp, HarfBuzz), which needs Emscripten
+      # from the wasm-tools workload of that same SDK.
       - name: Install the wasm-tools workload
-        run: dotnet workload install wasm-tools
+        run: |
+          dotnet --version
+          dotnet workload install wasm-tools
 
       - name: Run the tests
         run: dotnet test OfsStudio.Tests/OfsStudio.Tests.csproj -c Release
