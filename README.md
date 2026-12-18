@@ -4,6 +4,8 @@ A viewer and editor for [Open Factory Spec](https://github.com/warpdotdev/open-f
 
 The goal is to find out what first-class OFS support could look like in a design tool: what you can show, what you can check, and which edits are safe to make on files that people also edit by hand.
 
+**Try it in your browser:** https://matttanguayuno.github.io/ofs-studio/ (nothing to install; the app is about 57 MB before compression, so the first load takes a few seconds, then pick a sample).
+
 ![Blueprint view](docs/screenshots/blueprint.png)
 
 ## What it does
@@ -78,6 +80,8 @@ dotnet publish OfsStudio/OfsStudio.csproj -f net10.0-browserwasm -c Release -o o
 ```
 
 Then serve `out/wasm/wwwroot` with any static file server.
+
+To host it below a domain root, as on GitHub Pages, add `-p:WasmShellWebAppBasePath=./` so asset URLs are relative. The live demo is published that way: the contents of `wwwroot`, without the precompressed `.br` and `.gz` copies and with an empty `.nojekyll` file so that `_framework` is served, are committed to the `gh-pages` branch.
 
 Tests:
 
