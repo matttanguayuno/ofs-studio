@@ -1,0 +1,106 @@
+# OFS Studio (proof of concept)
+
+A viewer and editor for [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec) (OFS) **0.2.0** factory trees, built with Uno Platform. It runs as a desktop app (Skia: Linux, Windows, macOS) and in the browser (WebAssembly).
+
+The goal is to find out what first-class OFS support could look like in a design tool: what you can show, what you can check, and which edits are safe to make on files that people also edit by hand.
+
+![Blueprint view](docs/screenshots/blueprint.png)
+
+## What it does
+
+**Open a factory.** Pick a folder that contains `factory.yaml`, start a new factory, or open one of three bundled samples: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`). Folders are read through `StorageFolder`. In the browser this uses the File System Access API, so it needs a Chromium-based browser.
+
+**Overview.** Shows the factory's health, counts, the worker roster with each worker's model or harness, runner, stages and skills, plus automations and their triggers, runners, repositories, scorers and benchmarks.
+
+**Blueprint graph.** Each scope is drawn with a top-down layered layout:
+
+- conditional transitions are numbered in evaluation order, and their `when` text is shown as a label;
+- revision loops are drawn dashed, in lanes on the left;
+- stages show their worker's color and whether they run *inline* in the scope worker's session or as a *child run* (SPEC §5.3);
+- chips mark human gates, nested scopes, prompt files and shared (`extends`) stages;
+- disconnected stages, such as ones entered only by an automation, are still drawn.
+
+Double-click a scope stage to open it. Breadcrumbs take you back up.
+
+**Structured editing.** In the inspector you can:
+
+- rename a stage (edges that point to it are updated);
+- set its display name, worker, description, prompt, inputs and outputs;
+- add, retarget, reword, reorder and remove transitions;
+- add or edit human gates;
+- add or delete stages (deleting a stage repairs the edges that pointed to it);
+- change a scope's worker.
+
+Every edit is a surgical text edit of `factory.yaml`: comments, key order and formatting are kept.
+
+**Text editing.** Any file in the tree can be edited as text, with line numbers. Every file is re-validated after a short pause.
+
+**Validation.** Each file is checked against the official JSON Schemas (bundled from spec commit `131a6e0`). The cross-file rules of SPEC §5 are checked too: exactly one foreman, a reachable `end`, globally unique stage names, reserved names, existing runners and repositories, automation targets, scorer and benchmark consistency, skill frontmatter, and more. Messages are rewritten to be readable and point to a file and line. Clicking a problem opens the file at that line.
+
+**Effective settings.** For each worker and automation, the app resolves inheritance (`workerDefaults` → worker → automation, SPEC §4) and shows where every value comes from.
+
+**Save.** Writes changed files back to the folder. A sample or a new factory asks for a folder first.
+
+| Overview | Nested scope |
+|---|---|
+| ![Overview](docs/screenshots/overview.png) | ![Nested scope](docs/screenshots/nested-scope.png) |
+
+| Validation | File view with effective settings |
+|---|---|
+| ![Validation](docs/screenshots/validation.png) | ![Worker file](docs/screenshots/worker-file.png) |
+
+## Layout
+
+| Project | What it holds |
+|---|---|
+| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – layered layout and edge routing<br>• `Editing` – comment-preserving YAML edits<br>• `Samples` |
+| `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout. |
+| `OfsStudio.Tests` | 28 tests for the analyzer, effective settings, layout and editor. The editor tests re-validate every edited document. |
+
+Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
+
+Dependencies: YamlDotNet and JsonSchema.Net. The bundled schemas are MIT-licensed (`Ofs.Core/Schemas/LICENSE-open-factory-spec.txt`). The code font is DejaVu Sans Mono (`OfsStudio/Assets/Fonts/DejaVu-LICENSE.txt`).
+
+## Build and run
+
+You need the .NET 10 SDK. The Uno.Sdk version is pinned in `global.json`.
+
+Desktop:
+
+```bash
+dotnet run --project OfsStudio/OfsStudio.csproj -f net10.0-desktop
+```
+
+WebAssembly (requires the `wasm-tools` workload):
+
+```bash
+dotnet publish OfsStudio/OfsStudio.csproj -f net10.0-browserwasm -c Release -o out/wasm
+```
+
+Then serve `out/wasm/wwwroot` with any static file server.
+
+Tests:
+
+```bash
+dotnet test OfsStudio.Tests/OfsStudio.Tests.csproj
+```
+
+On desktop, a folder passed as the first argument is opened at startup. For demos and screenshots, these environment variables are also read:
+
+| Variable | Example | Effect |
+|---|---|---|
+| `OFS_STUDIO_OPEN` | `sample:acme-engineering` or a path | factory to open |
+| `OFS_STUDIO_VIEW` | `blueprint`, `file:workers/implementer/worker.md` | initial view |
+| `OFS_STUDIO_SCOPE` | `build` | nested scope to open |
+| `OFS_STUDIO_SELECT` | `spec` | stage to select |
+| `OFS_STUDIO_WINDOW` | `1600x1000` | window size |
+
+## Notes and limitations
+
+- **Spec version.** Only OFS 0.2.0 is validated. Trees that declare another `schemaVersion`, such as Warp's runtime format `v1alpha1` used in `warp-factory-examples`, open with a warning: schema validation is skipped and structural checks still run.
+- **Shared components are not resolved.** `extends` and `imports` that point to other repositories are not fetched. Imported stages are shown as opaque nodes, and references to imported workers or runners are accepted without being checked.
+- **Partial structured editing.** Fields such as `staffing`, `params`, `gateOverrides` and hooks are only editable as text. Edges are edited in the inspector, not by dragging on the canvas.
+- **Plain text editor.** There is no syntax highlighting or completion. A real editor (Monaco in the browser, or a native one) would be the next step.
+- **Save is additive.** Save writes changed and new files. It never deletes files on disk.
+- **Heuristic mapping.** Diagnostics are attached to individual stages in the inspector and on the canvas by a heuristic (matching on stage name and path). The problems list itself is exact.
+- **Warp's own tooling.** The spec repository shows a blueprint visualizer screenshot, but I did not check whether Warp ships an editor. This app does not reuse anything from Warp beyond the spec, its schemas and the documented semantics.

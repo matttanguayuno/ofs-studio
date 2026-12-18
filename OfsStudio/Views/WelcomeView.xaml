@@ -1,0 +1,85 @@
+<UserControl x:Class="OfsStudio.Views.WelcomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OfsStudio.ViewModels">
+  <ScrollViewer>
+    <Grid MaxWidth="980" Padding="40,56,40,40" HorizontalAlignment="Center">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="40" />
+        <ColumnDefinition Width="380" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="18">
+        <Border Padding="10,3,10,3" HorizontalAlignment="Left" Background="{ThemeResource PrimaryContainerBrush}" CornerRadius="12">
+          <TextBlock Foreground="{ThemeResource OnPrimaryContainerBrush}" Style="{StaticResource LabelMedium}" Text="Open Factory Spec 0.2.0 · proof of concept" />
+        </Border>
+        <TextBlock Style="{StaticResource DisplaySmall}" Text="Design software factories as code." TextWrapping="Wrap" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" TextWrapping="Wrap"
+                   Text="Open a Factory tree to see its blueprint as a graph, check every file against the spec's JSON Schemas and cross-file rules, and edit stages, transitions and gates. Edits are written back into the YAML surgically, so comments and formatting survive." />
+        <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Spacing="10">
+          <Button Command="{x:Bind ViewModel.OpenFolderCommand, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" Padding="18,9,18,9">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon FontSize="14" Glyph="&#xE838;" />
+              <TextBlock Text="Open factory folder" />
+            </StackPanel>
+          </Button>
+          <Button Command="{x:Bind ViewModel.NewFactoryCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" Padding="18,9,18,9">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon FontSize="14" Glyph="&#xE710;" />
+              <TextBlock Text="New factory" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <Grid Margin="0,28,0,0" ColumnSpacing="16" RowSpacing="16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <StackPanel Spacing="4">
+            <FontIcon HorizontalAlignment="Left" FontSize="18" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE81E;" />
+            <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="Blueprint graph" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Layered layout with numbered conditions, revision loops, human gates and nested scopes." />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <FontIcon HorizontalAlignment="Left" FontSize="18" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE73E;" />
+            <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="Spec validation" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="The official JSON Schemas plus the §5 invariants: one foreman, reachable end, unique stage names…" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Spacing="4">
+            <FontIcon HorizontalAlignment="Left" FontSize="18" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE70F;" />
+            <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="Structured editing" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Add, rename and rewire stages from the inspector, or edit any file as text." />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+            <FontIcon HorizontalAlignment="Left" FontSize="18" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE716;" />
+            <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="Effective settings" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="See what each worker and automation inherits from workerDefaults, and what it overrides." />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Spacing="10">
+        <TextBlock Margin="2,6,0,2" Style="{StaticResource SectionTitleTextStyle}" Text="SAMPLES" />
+        <ItemsControl ItemsSource="{x:Bind ViewModel.SampleCards, Mode=OneWay}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SampleCard">
+              <Button Margin="0,0,0,10" Command="{x:Bind Command}" CommandParameter="{x:Bind Id}" Style="{StaticResource CardButtonStyle}">
+                <StackPanel Padding="16,14,16,14" Spacing="4">
+                  <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="{x:Bind Title}" />
+                  <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Description}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Margin="2,6,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap"
+                   Text="Everything runs locally. In the browser, folders are opened through the File System Access API (Chromium-based browsers)." />
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

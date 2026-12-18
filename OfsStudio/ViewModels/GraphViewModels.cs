@@ -1,0 +1,157 @@
+using System.Windows.Input;
+using Microsoft.UI.Xaml.Media;
+using Ofs.Core.Graph;
+using Ofs.Core.Model;
+
+namespace OfsStudio.ViewModels;
+
+public enum ChipKind
+{
+    Gate,
+    Scope,
+    File,
+    Shared,
+}
+
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed class ChipViewModel(ChipKind kind, string glyph, string text, string? tooltip = null)
+{
+    public ChipKind Kind { get; } = kind;
+
+    public string Glyph { get; } = glyph;
+
+    public string Text { get; } = text;
+
+    public string Tooltip { get; } = tooltip ?? text;
+
+    public bool IsGate => Kind == ChipKind.Gate;
+
+    public bool IsScope => Kind == ChipKind.Scope;
+
+    public bool IsNeutral => Kind is ChipKind.File or ChipKind.Shared;
+}
+
+/// <summary>Visual model of one node of the blueprint canvas.</summary>
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed partial class StageNodeViewModel : ObservableObject
+{
+    public string Id { get; init; } = "";
+
+    public NodeKind Kind { get; init; }
+
+    public BlueprintStage? Stage { get; init; }
+
+    public string Title { get; init; } = "";
+
+    /// <summary>The stage key when it differs from the title (displayName set).</summary>
+    public string? Key { get; init; }
+
+    public bool HasKey => !string.IsNullOrEmpty(Key);
+
+    public string Glyph { get; init; } = Glyphs.Document;
+
+    public string? WorkerText { get; init; }
+
+    public bool HasWorker => !string.IsNullOrEmpty(WorkerText);
+
+    public Brush? WorkerBrush { get; init; }
+
+    public Brush? WorkerTint { get; init; }
+
+    /// <summary>"inline" or "child run" (SPEC §5.3 execution model).</summary>
+    public string? ModeText { get; init; }
+
+    public bool HasMode => !string.IsNullOrEmpty(ModeText);
+
+    public IReadOnlyList<ChipViewModel> Chips { get; init; } = [];
+
+    public bool HasChips => Chips.Count > 0;
+
+    public int ErrorCount { get; init; }
+
+    public bool HasErrors => ErrorCount > 0;
+
+    public string ErrorText => ErrorCount.ToString();
+
+    public bool IsTerminal => Kind != NodeKind.Stage;
+
+    public bool IsStart => Kind == NodeKind.Start;
+
+    public bool IsEnd => Kind == NodeKind.End;
+
+    public bool IsScope => Stage?.Kind == StageKind.Scope;
+
+    public ICommand? OpenScopeCommand { get; init; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed partial class EdgeLabelViewModel : ObservableObject
+{
+    public string Text { get; init; } = "";
+
+    public int Order { get; init; }
+
+    public string OrderText => Order.ToString();
+
+    public bool IsLoop { get; init; }
+
+    public string Tooltip { get; init; } = "";
+
+    [ObservableProperty]
+    private bool _isHighlighted;
+}
+
+/// <summary>Everything the canvas needs to draw one scope.</summary>
+public sealed class BlueprintGraph
+{
+    public GraphLayout Layout { get; init; } = new();
+
+    public IReadOnlyDictionary<string, StageNodeViewModel> Nodes { get; init; } = new Dictionary<string, StageNodeViewModel>();
+
+    public IReadOnlyDictionary<LayoutEdge, EdgeLabelViewModel> Labels { get; init; } = new Dictionary<LayoutEdge, EdgeLabelViewModel>();
+}
+
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed class BreadcrumbItem(string title, BlueprintScope scope, bool isLast, ICommand? command = null)
+{
+    public ICommand? Command { get; } = command;
+
+    public bool IsLink => !IsLast;
+
+    public string Title { get; } = title;
+
+    public BlueprintScope Scope { get; } = scope;
+
+    public bool IsLast { get; } = isLast;
+
+    public bool HasSeparator => !IsLast;
+}
+
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed class LegendItem(string name, Brush brush, int stageCount)
+{
+    public string Name { get; } = name;
+
+    public Brush Brush { get; } = brush;
+
+    public string Detail { get; } = stageCount == 1 ? "1 stage" : $"{stageCount} stages";
+}
+
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed class SettingRow(string setting, string value, string source, bool isOverride)
+{
+    public string Setting { get; } = setting;
+
+    public string Value { get; } = value;
+
+    public string Source { get; } = source;
+
+    public bool IsOverride { get; } = isOverride;
+
+    public bool IsInherited => !IsOverride;
+
+    public bool HasSource => !string.IsNullOrEmpty(Source);
+}

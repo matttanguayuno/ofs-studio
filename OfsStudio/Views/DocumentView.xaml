@@ -1,0 +1,121 @@
+<UserControl x:Class="OfsStudio.Views.DocumentView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:utu="using:Uno.Toolkit.UI"
+             xmlns:vm="using:OfsStudio.ViewModels">
+  <UserControl.Resources>
+    <DataTemplate x:Key="DocProblemTemplate" x:DataType="vm:ProblemItem">
+      <Grid Padding="8,6,8,6" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid Margin="0,2,0,0" VerticalAlignment="Top">
+          <FontIcon FontSize="13" Foreground="{ThemeResource ErrorBrush}" Glyph="&#xE783;" Visibility="{x:Bind IsError}" />
+          <FontIcon FontSize="13" Foreground="{ThemeResource WarningBrush}" Glyph="&#xE7BA;" Visibility="{x:Bind IsWarning}" />
+          <FontIcon FontSize="13" Foreground="{ThemeResource InfoBrush}" Glyph="&#xE946;" Visibility="{x:Bind IsInfo}" />
+        </Grid>
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Style="{StaticResource BodySmall}" Text="{x:Bind Message}" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource CodeTextStyle}" FontSize="11" Text="{x:Bind Location}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="DetailRowTemplate" x:DataType="vm:SettingRow">
+      <Grid Margin="0,0,0,7" ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="100" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Setting}" TextWrapping="Wrap" />
+        <StackPanel Grid.Column="1">
+          <TextBlock Style="{StaticResource CodeTextStyle}" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind Value}" TextWrapping="Wrap" />
+          <TextBlock Foreground="{ThemeResource OutlineBrush}" Style="{StaticResource LabelSmall}" Text="{x:Bind Source}" Visibility="{x:Bind HasSource}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="340" />
+    </Grid.ColumnDefinitions>
+
+    <Grid Background="{ThemeResource CodeBackgroundBrush}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <Grid Padding="16,10,16,10" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <FontIcon FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" FontSize="13" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind ViewModel.Path, Mode=OneWay}" />
+        <Ellipse Grid.Column="2" Width="7" Height="7" VerticalAlignment="Center" Fill="{ThemeResource PrimaryBrush}" Visibility="{x:Bind ViewModel.IsDirty, Mode=OneWay}" ToolTipService.ToolTip="Unsaved changes" />
+        <TextBlock Grid.Column="4" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.SchemaText, Mode=OneWay}" />
+      </Grid>
+
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- Line-number gutter, scrolled in sync with the editor. -->
+        <Canvas x:Name="GutterHost" Width="52" Background="{ThemeResource CodeBackgroundBrush}" />
+        <Rectangle Width="1" HorizontalAlignment="Right" Fill="{ThemeResource OutlineVariantBrush}" />
+        <TextBox x:Name="Editor"
+                 Grid.Column="1"
+                 Style="{StaticResource CodeEditorTextBoxStyle}"
+                 Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 AutomationProperties.Name="File contents" />
+      </Grid>
+    </Grid>
+
+    <Grid Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0">
+      <ScrollViewer>
+        <StackPanel Padding="20,18,20,28" Spacing="18">
+          <StackPanel Spacing="4">
+            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind ViewModel.KindTitle, Mode=OneWay}" />
+            <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleLarge}" Text="{x:Bind ViewModel.Title, Mode=OneWay}" TextWrapping="Wrap" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="PROBLEMS" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasNoProblems, Mode=OneWay}">
+              <FontIcon FontSize="13" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE73E;" />
+              <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="No problems in this file." />
+            </StackPanel>
+            <ListView Margin="-8,0,-8,0"
+                      IsItemClickEnabled="True"
+                      ItemContainerStyle="{StaticResource PlainListViewItemStyle}"
+                      ItemTemplate="{StaticResource DocProblemTemplate}"
+                      ItemsSource="{x:Bind ViewModel.Problems, Mode=OneWay}"
+                      SelectionMode="None"
+                      ScrollViewer.VerticalScrollMode="Disabled"
+                      utu:CommandExtensions.Command="{x:Bind ViewModel.RevealProblemCommand, Mode=OneWay}"
+                      Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}" />
+          </StackPanel>
+
+          <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasDetails, Mode=OneWay}">
+            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="DETAILS" />
+            <ItemsControl ItemTemplate="{StaticResource DetailRowTemplate}" ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}" />
+          </StackPanel>
+
+          <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasEffective, Mode=OneWay}">
+            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind ViewModel.EffectiveTitle, Mode=OneWay}" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Resolved through workerDefaults → worker → automation (SPEC §4)." />
+            <ItemsControl ItemTemplate="{StaticResource DetailRowTemplate}" ItemsSource="{x:Bind ViewModel.Effective, Mode=OneWay}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

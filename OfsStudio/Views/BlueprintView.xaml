@@ -1,0 +1,113 @@
+<UserControl x:Class="OfsStudio.Views.BlueprintView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:OfsStudio.Controls"
+             xmlns:views="using:OfsStudio.Views"
+             xmlns:vm="using:OfsStudio.ViewModels">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <!-- Toolbar -->
+      <Grid Padding="16,8,12,8" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="16" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Command="{x:Bind ViewModel.GoUpCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.IsNested, Mode=OneWay}" AutomationProperties.Name="Up one scope" ToolTipService.ToolTip="Up one scope">
+            <FontIcon FontSize="13" Glyph="&#xE72B;" />
+          </Button>
+          <ItemsControl VerticalAlignment="Center" ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BreadcrumbItem">
+                <StackPanel Orientation="Horizontal">
+                  <Button Command="{x:Bind Command}" CommandParameter="{x:Bind}" Style="{StaticResource LinkButtonStyle}" Visibility="{x:Bind IsLink}" Content="{x:Bind Title}" />
+                  <TextBlock Margin="6,0,6,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="{x:Bind Title}" Visibility="{x:Bind IsLast}" />
+                  <FontIcon Margin="2,0,2,0" FontSize="10" Foreground="{ThemeResource OutlineBrush}" Glyph="&#xE76C;" Visibility="{x:Bind HasSeparator}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.ScopeSummary, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+        <ItemsControl Grid.Column="2" VerticalAlignment="Center" ItemsSource="{x:Bind ViewModel.Legend, Mode=OneWay}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="14" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LegendItem">
+              <StackPanel Orientation="Horizontal" Spacing="6" ToolTipService.ToolTip="{x:Bind Detail}">
+                <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{x:Bind Brush}" />
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" Text="{x:Bind Name}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+          <Button Command="{x:Bind ViewModel.AddStageCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon FontSize="12" Glyph="&#xE710;" />
+              <TextBlock Text="Stage" />
+            </StackPanel>
+          </Button>
+          <Rectangle Width="1" Height="20" Margin="6,0,6,0" Fill="{ThemeResource OutlineVariantBrush}" />
+          <Button Click="OnZoomOut" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom out" ToolTipService.ToolTip="Zoom out">
+            <FontIcon FontSize="13" Glyph="&#xE71F;" />
+          </Button>
+          <Button Click="OnZoomIn" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom in" ToolTipService.ToolTip="Zoom in">
+            <FontIcon FontSize="13" Glyph="&#xE8A3;" />
+          </Button>
+          <Button Click="OnFit" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Fit to view" ToolTipService.ToolTip="Fit to view">
+            <FontIcon FontSize="13" Glyph="&#xE9A6;" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <controls:BlueprintCanvas x:Name="Canvas"
+                                Grid.Row="1"
+                                Graph="{x:Bind ViewModel.Graph, Mode=OneWay}"
+                                SelectedId="{x:Bind ViewModel.SelectedId, Mode=TwoWay}"
+                                Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}" />
+
+      <!-- Hint -->
+      <Border Grid.Row="1" Margin="16" Padding="10,6,10,6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="8" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}">
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="Click a stage to edit it · double-click a scope to open it · drag to pan · numbered labels are evaluated in order" />
+      </Border>
+
+      <!-- Empty state -->
+      <StackPanel Grid.RowSpan="2" MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="{x:Bind ViewModel.HasNoBlueprint, Mode=OneWay}">
+        <Border Width="56" Height="56" HorizontalAlignment="Center" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="16">
+          <FontIcon FontSize="24" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE81E;" />
+        </Border>
+        <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}" TextAlignment="Center" TextWrapping="Wrap" />
+        <Button HorizontalAlignment="Center" Command="{x:Bind ViewModel.CreateBlueprintCommand, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.CanCreateBlueprint, Mode=OneWay}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon FontSize="13" Glyph="&#xE710;" />
+            <TextBlock Text="Add a blueprint" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <views:InspectorView Grid.Column="1" Width="360" DataContext="{x:Bind ViewModel.Inspector, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}" />
+  </Grid>
+</UserControl>

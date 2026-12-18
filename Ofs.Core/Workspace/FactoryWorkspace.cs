@@ -17,6 +17,9 @@ public sealed class FactoryWorkspace
     /// <summary>Directory on disk the tree was loaded from, if any.</summary>
     public string? RootPath { get; set; }
 
+    /// <summary>Host-specific handle for the tree's location (for example a storage folder).</summary>
+    public object? Tag { get; set; }
+
     public IReadOnlyCollection<FactoryFile> Files => _files.Values;
 
     public FactoryFile? FactoryYaml => Get("factory.yaml");

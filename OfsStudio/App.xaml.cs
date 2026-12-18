@@ -17,8 +17,21 @@ public partial class App : Application
 
     protected Window? MainWindow { get; private set; }
 
-    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    /// <summary>Must match the CodeFontFamily resource exactly.</summary>
+    private const string CodeFont = "ms-appx:///Assets/Fonts/DejaVuSansMono.ttf#DejaVu Sans Mono";
+
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Load the editor font before the first page so text measured early does not fall back to the default font.
+        try
+        {
+            await Uno.UI.Xaml.Media.FontFamilyHelper.PreloadAsync(CodeFont, Microsoft.UI.Text.FontWeights.Normal, Windows.UI.Text.FontStretch.Normal, Windows.UI.Text.FontStyle.Normal);
+        }
+        catch (Exception)
+        {
+            // Rendering falls back to the default font.
+        }
+
         MainWindow = new Window();
 #if DEBUG
         MainWindow.UseStudio();
@@ -47,6 +60,14 @@ public partial class App : Application
         }
 
         MainWindow.SetWindowIcon();
+        MainWindow.Title = "OFS Studio";
+#if !__WASM__
+        // A roomy default for a three-pane editor; OFS_STUDIO_WINDOW=WIDTHxHEIGHT overrides it.
+        var size = Environment.GetEnvironmentVariable("OFS_STUDIO_WINDOW")?.Split('x') is [var w, var h] && int.TryParse(w, out var wi) && int.TryParse(h, out var hi)
+            ? new Windows.Graphics.SizeInt32(wi, hi)
+            : new Windows.Graphics.SizeInt32(1440, 900);
+        MainWindow.AppWindow.Resize(size);
+#endif
         // Ensure the current window is active
         MainWindow.Activate();
     }

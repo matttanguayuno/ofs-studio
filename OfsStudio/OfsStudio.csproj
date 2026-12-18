@@ -6,16 +6,16 @@
     <UnoSingleProject>true</UnoSingleProject>
 
     <!-- Display name -->
-    <ApplicationTitle>OfsStudio</ApplicationTitle>
+    <ApplicationTitle>OFS Studio</ApplicationTitle>
     <!-- App Identifier -->
-    <ApplicationId>com.companyname.ofsstudio</ApplicationId>
+    <ApplicationId>uno.experiments.ofsstudio</ApplicationId>
     <!-- Versions -->
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <!-- Package Publisher -->
     <ApplicationPublisher>OfsStudio</ApplicationPublisher>
     <!-- Package Description -->
-    <Description>OfsStudio powered by Uno Platform.</Description>
+    <Description>Viewer and editor for Open Factory Spec software factories, built with Uno Platform.</Description>
 
     <!--
       UnoFeatures are used to quickly add and manage features enabled for your app.
@@ -28,5 +28,9 @@
       Skia;
     </UnoFeatures>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ofs.Core\Ofs.Core.csproj" />
+  </ItemGroup>
 
 </Project>

@@ -18,6 +18,8 @@
             </ResourceDictionary>
           </utum:MaterialToolkitTheme.FontOverrideDictionary> -->
         </utum:MaterialToolkitTheme>
+        <ResourceDictionary Source="ms-appx:///Styles/Studio.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Blueprint.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Add resources here -->
