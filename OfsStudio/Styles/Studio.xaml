@@ -33,17 +33,7 @@
       <SolidColorBrush x:Key="SelectionTintBrush" Color="#E4EAFB" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#FBFBFD" />
       <SolidColorBrush x:Key="NodeShadowBrush" Color="#14182A3D" />
-    
-  <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
-    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="VerticalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Stretch" />
-  </Style>
-</ResourceDictionary>
+    </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#7FA3FF" />
       <SolidColorBrush x:Key="WorkerTintBrush0" Color="#1F2B47" />
@@ -75,17 +65,7 @@
       <SolidColorBrush x:Key="SelectionTintBrush" Color="#243152" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#16181E" />
       <SolidColorBrush x:Key="NodeShadowBrush" Color="#40000000" />
-    
-  <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
-    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="VerticalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Stretch" />
-  </Style>
-</ResourceDictionary>
+    </ResourceDictionary>
     <ResourceDictionary x:Key="HighContrast">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#3B6FE0" />
       <SolidColorBrush x:Key="WorkerTintBrush0" Color="#E7EEFC" />
@@ -117,17 +97,7 @@
       <SolidColorBrush x:Key="SelectionTintBrush" Color="#E4EAFB" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#FBFBFD" />
       <SolidColorBrush x:Key="NodeShadowBrush" Color="#14182A3D" />
-    
-  <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
-    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="VerticalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Stretch" />
-  </Style>
-</ResourceDictionary>
+    </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
   <FontFamily x:Key="CodeFontFamily">ms-appx:///Assets/Fonts/DejaVuSansMono.ttf#DejaVu Sans Mono</FontFamily>
@@ -254,6 +224,95 @@
   </Style>
 
   <!-- Flat buttons for dense chrome. -->
+  <!--
+    Buttons share one shape. Hover and press add a translucent state layer over the background instead of
+    replacing it, so every variant keeps its own color: plain buttons tint with their text color, and the
+    filled accent button darkens.
+  -->
+  <ControlTemplate x:Key="StudioButtonTemplate" TargetType="Button">
+    <Grid>
+      <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Target="StateLayer.Opacity" Value="0.08" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Target="StateLayer.Opacity" Value="0.14" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Disabled">
+            <VisualState.Setters>
+              <Setter Target="Root.Opacity" Value="0.4" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateManager.VisualStateGroups>
+      <Border x:Name="Root"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{StaticResource ControlCornerRadius}">
+        <Grid>
+          <Border x:Name="StateLayer" Background="{TemplateBinding Foreground}" CornerRadius="5" Opacity="0" />
+          <ContentPresenter x:Name="ContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            FontSize="{TemplateBinding FontSize}" />
+        </Grid>
+      </Border>
+    </Grid>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="AccentButtonTemplate" TargetType="Button">
+    <Grid>
+      <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="PointerOver">
+            <VisualState.Setters>
+              <Setter Target="StateLayer.Opacity" Value="0.16" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Pressed">
+            <VisualState.Setters>
+              <Setter Target="StateLayer.Opacity" Value="0.28" />
+            </VisualState.Setters>
+          </VisualState>
+          <VisualState x:Name="Disabled">
+            <VisualState.Setters>
+              <Setter Target="Root.Opacity" Value="0.4" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateManager.VisualStateGroups>
+      <Border x:Name="Root"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{StaticResource ControlCornerRadius}">
+        <Grid>
+          <Border x:Name="StateLayer" Background="Black" CornerRadius="5" Opacity="0" />
+          <ContentPresenter x:Name="ContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            FontSize="{TemplateBinding FontSize}" />
+        </Grid>
+      </Border>
+    </Grid>
+  </ControlTemplate>
+
   <Style x:Key="GhostButtonStyle" TargetType="Button">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
@@ -264,48 +323,8 @@
     <Setter Property="FontSize" Value="13" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="Button">
-          <Grid>
-            <VisualStateManager.VisualStateGroups>
-              <VisualStateGroup x:Name="CommonStates">
-                <VisualState x:Name="Normal" />
-                <VisualState x:Name="PointerOver">
-                  <VisualState.Setters>
-                    <Setter Target="Root.Background" Value="{ThemeResource SurfaceVariantBrush}" />
-                  </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Pressed">
-                  <VisualState.Setters>
-                    <Setter Target="Root.Background" Value="{ThemeResource OutlineVariantBrush}" />
-                  </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Disabled">
-                  <VisualState.Setters>
-                    <Setter Target="Root.Opacity" Value="0.4" />
-                  </VisualState.Setters>
-                </VisualState>
-              </VisualStateGroup>
-            </VisualStateManager.VisualStateGroups>
-            <Border x:Name="Root"
-                    Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="{StaticResource ControlCornerRadius}">
-              <ContentPresenter x:Name="ContentPresenter"
-                                Padding="{TemplateBinding Padding}"
-                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                Foreground="{TemplateBinding Foreground}"
-                                FontSize="{TemplateBinding FontSize}" />
-            </Border>
-          </Grid>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+    <Setter Property="UseSystemFocusVisuals" Value="True" />
+    <Setter Property="Template" Value="{StaticResource StudioButtonTemplate}" />
   </Style>
 
   <Style x:Key="OutlineButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
@@ -317,6 +336,7 @@
     <Setter Property="Background" Value="{ThemeResource PrimaryBrush}" />
     <Setter Property="Foreground" Value="{ThemeResource OnPrimaryBrush}" />
     <Setter Property="Padding" Value="14,6,14,6" />
+    <Setter Property="Template" Value="{StaticResource AccentButtonTemplate}" />
   </Style>
 
   <Style x:Key="ToolIconButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
