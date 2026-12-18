@@ -113,7 +113,9 @@ public sealed partial class DocumentView : UserControl
             var number = _numbers[used];
             number.Text = line.ToString();
             number.Visibility = Visibility.Visible;
-            Canvas.SetTop(number, TopPadding + (line - 1) * _pitch - offset);
+            // Center the number in the editor's line box (line boxes are taller in the browser).
+            var natural = number.ActualHeight > 0 ? number.ActualHeight : _pitch;
+            Canvas.SetTop(number, TopPadding + (line - 1) * _pitch + Math.Max(0, (_pitch - natural) / 2) - offset);
         }
 
         for (var i = used; i < _numbers.Count; i++) _numbers[i].Visibility = Visibility.Collapsed;
