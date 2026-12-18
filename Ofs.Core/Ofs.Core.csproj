@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Ofs.Core</RootNamespace>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Official Open Factory Spec v0.2.0 JSON Schemas (MIT, github.com/warpdotdev/open-factory-spec). -->
+    <EmbeddedResource Include="Schemas\*.json" LogicalName="Ofs.Schemas.%(Filename)%(Extension)" />
+    <!-- Bundled sample factories. -->
+    <EmbeddedResource Include="Samples\**\*" LogicalName="Ofs.Samples/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

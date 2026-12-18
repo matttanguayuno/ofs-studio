@@ -1,0 +1,11 @@
+schemaVersion: "0.2.0"
+name: single-repo-quickstart
+description: The smallest useful factory. A foreman delegates labeled issues to one implementer; no blueprint.
+
+repositories:
+  - owner: acme
+    name: webapp
+
+workerDefaults:
+  model: claude-sonnet-4-6
+  runner: linux-small

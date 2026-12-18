@@ -1,0 +1,11 @@
+description: macOS runner for the iOS storefront companion app.
+instanceShape:
+  vcpus: 8
+  memoryGb: 16
+platform:
+  os: macos
+  arch: aarch64
+  mac:
+    version: "15"
+capabilities:
+  computerUse: true

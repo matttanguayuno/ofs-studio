@@ -1,0 +1,51 @@
+# A factory with deliberate mistakes, to show what OFS Studio checks.
+schemaVersion: "0.2.0"
+name: needs-fixes
+description: Every resource in this tree breaks at least one rule of the spec.
+owner: platform-team
+
+codeForges:
+  - github
+  - gitlab
+
+repositories:
+  - owner: acme
+    name: api
+  - owner: acme
+    name: web
+    codeForge: github
+
+workerDefaults:
+  model: claude-sonnet-4-6
+  harness:
+    type: claude-code
+    model: claude-opus-4-6
+  runner: linux-default
+
+blueprint:
+  worker: builder
+  start:
+    to: plan
+  stages:
+    plan:
+      worker: coordinator
+      prompt: Plan the change.
+      to:
+        - stage: ship
+          when: The plan is approved.
+        - stage: verify
+          when: Verification needed.
+    ship:
+      worker: builder
+      start:
+        to: code
+      stages:
+        code:
+          worker: builder
+          prompt: Write the code.
+          to: code
+      to: end
+    end:
+      worker: builder
+      prompt: Wrap up.
+      to: end

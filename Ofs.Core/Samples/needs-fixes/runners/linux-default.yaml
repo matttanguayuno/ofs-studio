@@ -1,0 +1,6 @@
+description: Linux runner that forgot its image.
+instanceShape:
+  vcpus: 4
+  memoryGb: "8"
+platform:
+  os: linux
