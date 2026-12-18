@@ -1,0 +1,59 @@
+# Builds the WebAssembly version of OFS Studio and publishes it to GitHub Pages
+# (https://matttanguayuno.github.io/ofs-studio/) on every push to main.
+#
+# Pages serves the gh-pages branch, so this workflow replaces that branch with
+# a single commit holding the new build. No repository settings need to change.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push supersedes a deployment that is still running.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The browser build relinks the native runtime (SkiaSharp, HarfBuzz), which needs Emscripten.
+      - name: Install the wasm-tools workload
+        run: dotnet workload install wasm-tools
+
+      - name: Run the tests
+        run: dotnet test OfsStudio.Tests/OfsStudio.Tests.csproj -c Release
+
+      # A relative base path lets the app run from the /ofs-studio/ subfolder.
+      - name: Publish the WebAssembly app
+        run: dotnet publish OfsStudio/OfsStudio.csproj -f net10.0-browserwasm -c Release -o out -p:WasmShellWebAppBasePath=./
+
+      # Pages compresses responses itself and never serves the precompressed copies.
+      # .nojekyll stops Pages from dropping folders whose names start with "_", such as _framework.
+      - name: Prepare the site
+        run: |
+          find out/wwwroot -type f \( -name '*.br' -o -name '*.gz' \) -delete
+          touch out/wwwroot/.nojekyll
+
+      - name: Push to the gh-pages branch
+        working-directory: out/wwwroot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Deploy OFS Studio from ${GITHUB_SHA::7}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
