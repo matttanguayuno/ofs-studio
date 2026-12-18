@@ -4,13 +4,13 @@ A viewer and editor for [Open Factory Spec](https://github.com/warpdotdev/open-f
 
 The goal is to find out what first-class OFS support could look like in a design tool: what you can show, what you can check, and which edits are safe to make on files that people also edit by hand.
 
-**Try it in your browser:** https://matttanguayuno.github.io/ofs-studio/ (nothing to install; the app is about 57 MB before compression, so the first load takes a few seconds, then pick a sample).
+**Try it in your browser:** https://matttanguayuno.github.io/ofs-studio/ (nothing to install; the app is about 57 MB before compression, so the first load takes a few seconds. Then click **Open the example** and click any box in the diagram).
 
 ![Blueprint view](docs/screenshots/blueprint.png)
 
 ## What it does
 
-**Open a factory.** Pick a folder that contains `factory.yaml`, start a new factory, or open one of three bundled samples: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`). Folders are read through `StorageFolder`. In the browser this uses the File System Access API, so it needs a Chromium-based browser.
+**Open a factory.** The start page's main button opens the full example straight in its diagram. You can also pick a folder that contains `factory.yaml`, start a new factory, or open one of three bundled samples from the Samples menu: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`). Folders are read through `StorageFolder`. In the browser this uses the File System Access API, so it needs a Chromium-based browser.
 
 **Overview.** Shows the factory's health, counts, the worker roster with each worker's model or harness, runner, stages and skills, plus automations and their triggers, runners, repositories, scorers and benchmarks.
 
@@ -81,7 +81,7 @@ dotnet publish OfsStudio/OfsStudio.csproj -f net10.0-browserwasm -c Release -o o
 
 Then serve `out/wasm/wwwroot` with any static file server.
 
-To host it below a domain root, as on GitHub Pages, add `-p:WasmShellWebAppBasePath=./` so asset URLs are relative. The live demo is published that way: the contents of `wwwroot`, without the precompressed `.br` and `.gz` copies and with an empty `.nojekyll` file so that `_framework` is served, are committed to the `gh-pages` branch.
+To host it below a domain root, as on GitHub Pages, add `-p:WasmShellWebAppBasePath=./` so asset URLs are relative. The live demo is published that way by `.github/workflows/deploy-pages.yml` on every push to `main`: it runs the tests, publishes the app, drops the precompressed `.br` and `.gz` copies (Pages compresses on its own), adds an empty `.nojekyll` file so that `_framework` is served, and replaces the `gh-pages` branch with the result. It can also be run by hand from the Actions tab.
 
 Tests:
 

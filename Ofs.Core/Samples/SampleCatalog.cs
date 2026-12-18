@@ -11,9 +11,9 @@ public static class SampleCatalog
 
     public static IReadOnlyList<SampleInfo> Samples { get; } =
     [
-        new("acme-engineering", "Acme engineering", "Full blueprint with a gate, a nested build/review loop, automations, scorers and a benchmark."),
-        new("quickstart", "Single-repo quickstart", "The smallest useful factory: a foreman and one implementer, no blueprint."),
-        new("needs-fixes", "Needs fixes", "Deliberately broken: shows schema errors and cross-file rule violations."),
+        new("acme-engineering", "Acme engineering", "A complete example: five stages, a human approval and a build-and-review loop."),
+        new("quickstart", "Single-repo quickstart", "The smallest working factory: a coordinator and one coding agent, no workflow diagram."),
+        new("needs-fixes", "Needs fixes", "Broken on purpose, to show how mistakes are reported."),
     ];
 
     public static FactoryWorkspace Load(string id)

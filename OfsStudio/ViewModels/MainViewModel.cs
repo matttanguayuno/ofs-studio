@@ -43,11 +43,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Overview = new OverviewViewModel(this);
         Blueprint = new BlueprintViewModel(this);
         Document = new DocumentViewModel(OnDocumentEdited);
-        foreach (var s in SampleCatalog.Samples)
-        {
-            Samples.Add(s);
-            SampleCards.Add(new SampleCard(s.Id, s.Title, s.Description, OpenSampleCommand));
-        }
+        foreach (var s in SampleCatalog.Samples) Samples.Add(s);
     }
 
     /// <summary>Asks the user to confirm discarding unsaved edits. Set by the page.</summary>
@@ -62,8 +58,6 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     public WorkerPalette Palette { get; } = new();
 
     public ObservableCollection<SampleInfo> Samples { get; } = [];
-
-    public ObservableCollection<SampleCard> SampleCards { get; } = [];
 
     public ObservableCollection<ExplorerItem> Explorer { get; } = [];
 
@@ -204,6 +198,16 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         var info = SampleCatalog.Samples.First(s => s.Id == id);
         Load(SampleCatalog.Load(id), $"Sample · {info.Title}");
         ShowMessage($"Opened the '{info.Title}' sample. It lives in memory: use Save to write it to a folder.");
+    }
+
+    /// <summary>Opens the full example directly in its workflow diagram (the start page's main action).</summary>
+    [RelayCommand]
+    private async Task OpenExample()
+    {
+        if (!await ConfirmLeaveAsync()) return;
+        var info = SampleCatalog.Samples.First(s => s.Id == "acme-engineering");
+        Load(SampleCatalog.Load(info.Id), $"Sample · {info.Title}");
+        ShowBlueprint();
     }
 
     [RelayCommand]
@@ -534,16 +538,4 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             }
         }
     }
-}
-
-[Microsoft.UI.Xaml.Data.Bindable]
-public sealed class SampleCard(string id, string title, string description, System.Windows.Input.ICommand command)
-{
-    public string Id { get; } = id;
-
-    public string Title { get; } = title;
-
-    public string Description { get; } = description;
-
-    public System.Windows.Input.ICommand Command { get; } = command;
 }
