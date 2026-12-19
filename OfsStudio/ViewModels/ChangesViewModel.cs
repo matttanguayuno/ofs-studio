@@ -316,7 +316,8 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
         var sameScope = _scope is not null && _scope.Path.SequenceEqual(scope.Path);
         _scope = scope;
         if (!sameScope) SelectedId = null;
-        Graph = GraphBuilder.Build(scope.Merged, host.Palette, OpenScopeCommand, comparison: scope);
+        Graph = GraphBuilder.Build(scope.Merged, host.Palette, OpenScopeCommand, comparison: scope,
+            automations: Automations(scope), openAutomation: ShowChangedFileCommand);
 
         Breadcrumbs.Clear();
         var chain = new List<ScopeComparison>();
@@ -373,6 +374,15 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
     [RelayCommand]
     private void ShowFactoryText() => ShowFile("factory.yaml");
 
+    /// <summary>The automations of both versions that start work at this level, each marked new, removed or changed.</summary>
+    private List<AutomationEntry> Automations(ScopeComparison scope)
+    {
+        var c = _comparison!;
+        var all = c.After.Automations.Concat(c.Before.Automations.Where(b => c.After.Automations.All(a => a.Path != b.Path)));
+        return AutomationEntry.For(scope.Merged, all, c.After.Foreman?.Name ?? c.Before.Foreman?.Name,
+            mark: a => c.File(a.Path) is { } f ? DiffMarks.From(f.Kind) : DiffMark.None);
+    }
+
     partial void OnSelectedIdChanged(string? value)
     {
         if (Graph is not null)
@@ -392,6 +402,30 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
         if (scope is null || id is null || id == LayoutNode.EndId || !IsDiagram)
         {
             HasDetail = false;
+            OnPropertyChanged(nameof(HasDetailFields));
+            OnPropertyChanged(nameof(HasDetailRelated));
+            return;
+        }
+
+        if (Graph?.Nodes.GetValueOrDefault(id)?.Automation is { } automation)
+        {
+            DetailTitle = automation.Title;
+            var file = _comparison?.File(automation.Path);
+            var starts = automation.StartsText(scope.Merged);
+            DetailText = file?.Kind switch
+            {
+                null => $"No changes to this automation. {starts}.",
+                ChangeKind.Added => $"New automation. {starts}.",
+                ChangeKind.Removed => $"Removed. {starts.Replace("Starts", "It started", StringComparison.Ordinal)}.",
+                _ => $"This automation changed. {starts}.",
+            };
+            if (file is not null)
+            {
+                var verb = file.Kind switch { ChangeKind.Added => "is new", ChangeKind.Removed => "was removed", _ => "changed" };
+                DetailRelated.Add(new RelatedRow(new RelatedChange("Automation", $"Its file {verb}", file.Path), ShowChangedFileCommand));
+            }
+
+            HasDetail = true;
             OnPropertyChanged(nameof(HasDetailFields));
             OnPropertyChanged(nameof(HasDetailRelated));
             return;
@@ -450,7 +484,7 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
         }
 
         foreach (var r in scope.Related(key)) DetailRelated.Add(new RelatedRow(r, ShowChangedFileCommand));
-        if (key == FactoryComparison.StartKey && scope.LeadWorker is null && DetailRelated.Count > 0) DetailText = "The worker that leads this level, or what starts it, changed:";
+        if (key == FactoryComparison.StartKey && scope.LeadWorker is null && DetailRelated.Count > 0) DetailText = "The worker that leads this level, or what it uses, changed:";
 
         if (DetailText.Length == 0 && DetailFields.Count == 0 && DetailRelated.Count == 0) DetailText = "No changes here.";
         HasDetail = true;

@@ -159,7 +159,7 @@
               <Rectangle Width="14" Height="3" VerticalAlignment="Center" Fill="{ThemeResource DiffChangedBrush}" RadiusX="1.5" RadiusY="1.5" />
               <TextBlock Style="{StaticResource BodySmall}" Text="changed" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="5" ToolTipService.ToolTip="The stage is the same, but its worker, a skill, its runner, its prompt file or an automation that starts it changed">
+            <StackPanel Orientation="Horizontal" Spacing="5" ToolTipService.ToolTip="The stage is the same, but its worker, a skill, its runner or its prompt file changed">
               <Rectangle Width="14" Height="3" VerticalAlignment="Center" Fill="{ThemeResource DiffAffectedBrush}" RadiusX="1.5" RadiusY="1.5" />
               <TextBlock Style="{StaticResource BodySmall}" Text="uses a change" />
             </StackPanel>

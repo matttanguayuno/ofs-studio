@@ -11,6 +11,9 @@ public enum InspectorMode
     Scope,
     Start,
     Stage,
+
+    /// <summary>An automation's tag above the chart.</summary>
+    Automation,
 }
 
 /// <summary>Right-hand panel of the blueprint view: edits the selected stage (or scope) in factory.yaml.</summary>
@@ -32,7 +35,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
     public BlueprintStage? Stage { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScope), nameof(IsStart), nameof(IsStage), nameof(IsEmpty), nameof(HasTransitions), nameof(IsLeaf))]
+    [NotifyPropertyChangedFor(nameof(IsScope), nameof(IsStart), nameof(IsStage), nameof(IsEmpty), nameof(HasTransitions), nameof(IsLeaf), nameof(IsAutomation))]
     private InspectorMode _mode;
 
     public bool IsEmpty => Mode == InspectorMode.None;
@@ -42,6 +45,26 @@ public sealed partial class StageInspectorViewModel : ObservableObject
     public bool IsStart => Mode == InspectorMode.Start;
 
     public bool IsStage => Mode == InspectorMode.Stage;
+
+    public bool IsAutomation => Mode == InspectorMode.Automation;
+
+    /// <summary>The automation shown, when an automation's tag is selected.</summary>
+    public AutomationEntry? Automation { get; private set; }
+
+    /// <summary>What starts the automation: "Slack: app mention".</summary>
+    public ObservableCollection<string> Triggers { get; } = [];
+
+    /// <summary>The automation's instructions to the worker.</summary>
+    [ObservableProperty]
+    private string? _instructions;
+
+    public bool HasInstructions => !string.IsNullOrWhiteSpace(Instructions);
+
+    [RelayCommand]
+    private void OpenAutomation()
+    {
+        if (Automation is { } a) _host.OpenFile(a.Path);
+    }
 
     public bool IsLeaf => IsStage && Stage?.Kind == StageKind.Leaf;
 
@@ -114,14 +137,19 @@ public sealed partial class StageInspectorViewModel : ObservableObject
     [ObservableProperty]
     private string _scopeStats = "";
 
-    public void Show(BlueprintScope? scope, string? stageName)
+    /// <param name="scope">The level of the blueprint shown.</param>
+    /// <param name="stageName">The selected stage, "start", or null for the level itself.</param>
+    /// <param name="automation">The selected automation tag, if any.</param>
+    public void Show(BlueprintScope? scope, string? stageName, AutomationEntry? automation = null)
     {
         _refreshing = true;
         try
         {
             Scope = scope;
-            Stage = stageName is null or "start" ? null : scope?.Find(stageName);
+            Automation = scope is null ? null : automation;
+            Stage = automation is not null || stageName is null or "start" ? null : scope?.Find(stageName);
             Mode = scope is null ? InspectorMode.None
+                : Automation is not null ? InspectorMode.Automation
                 : stageName == "start" ? InspectorMode.Start
                 : Stage is not null ? InspectorMode.Stage
                 : InspectorMode.Scope;
@@ -158,6 +186,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
                 InspectorMode.Scope => scope!.Owner is null ? "Blueprint" : scope.Title,
                 InspectorMode.Start => "Start",
                 InspectorMode.Stage => st!.Title,
+                InspectorMode.Automation => Automation!.Title,
                 _ => "",
             };
             KindText = Mode switch
@@ -165,6 +194,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
                 InspectorMode.Scope => scope!.Owner is null ? "WORKFLOW" : "SUB-WORKFLOW",
                 InspectorMode.Start => "ENTRY POINT",
                 InspectorMode.Stage => st!.Kind switch { StageKind.Scope => "STAGE WITH A SUB-WORKFLOW", StageKind.Imported => "SHARED STAGE", _ => "STAGE" },
+                InspectorMode.Automation => "AUTOMATION",
                 _ => "",
             };
             ExecutionText = Mode switch
@@ -175,6 +205,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
                 InspectorMode.Stage when st!.Kind == StageKind.Imported => "Imported from a shared component; its stages are resolved at run time.",
                 InspectorMode.Stage when st!.RunsInline => $"Runs inline in the {scope!.Worker} session.",
                 InspectorMode.Stage => $"Dispatched by {scope!.Worker ?? "the lead worker"} as a child run of {st!.Worker ?? "?"}.",
+                InspectorMode.Automation => AutomationText(scope!, Automation!),
                 _ => "",
             };
 
@@ -182,15 +213,28 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             var gates = scope?.Stages.Sum(s => s.Gates.Count) ?? 0;
             ScopeStats = $"{stages} {(stages == 1 ? "stage" : "stages")} · {gates} {(gates == 1 ? "gate" : "gates")}";
 
+            Triggers.Clear();
+            foreach (var t in Automation?.Model.Triggers ?? []) Triggers.Add(AutomationEntry.TriggerText(t));
+            // Markdown wraps lines by hand; join them so the text reflows in the panel.
+            Instructions = Automation?.Model.Body is { } body
+                ? System.Text.RegularExpressions.Regex.Replace(body.Trim().Replace("\r\n", "\n"), @"(?<!\n)\n(?!\n)", " ")
+                : null;
+
             RebuildEdges();
             RebuildGates();
             RebuildProblems();
-            RebuildWorkerSettings(model, Mode == InspectorMode.Stage ? st?.Worker : scope?.Worker);
+            RebuildWorkerSettings(model, Mode switch
+            {
+                InspectorMode.Stage => st?.Worker,
+                InspectorMode.Automation => null,
+                _ => scope?.Worker,
+            });
 
             foreach (var p in new[]
                      {
                          nameof(IsLeaf), nameof(IsNestedScope), nameof(IsImported), nameof(CanDelete), nameof(HasPromptFile),
                          nameof(HasInlinePrompt), nameof(HasGates), nameof(HasProblems), nameof(HasWorkerSettings), nameof(HasTransitions),
+                         nameof(HasInstructions),
                      })
             {
                 OnPropertyChanged(p);
@@ -202,10 +246,16 @@ public sealed partial class StageInspectorViewModel : ObservableObject
         }
     }
 
+    private static string AutomationText(BlueprintScope scope, AutomationEntry a)
+    {
+        var text = a.StartsText(scope) + (a.Stage is null ? $", handing it to {scope.Worker ?? "the foreman"}." : ", skipping the stages before it.");
+        return a.Enabled ? text : text + " It is turned off, so it does not run.";
+    }
+
     private void RebuildEdges()
     {
         Edges.Clear();
-        if (Scope is null || Mode is InspectorMode.None or InspectorMode.Scope) return;
+        if (Scope is null || !HasTransitions) return;
         var edges = Mode == InspectorMode.Start ? Scope.StartEdges : Stage!.Edges;
         var conditional = edges.All(e => e.IsConditional) && edges.Count > 0;
         for (var i = 0; i < edges.Count; i++)
@@ -226,6 +276,12 @@ public sealed partial class StageInspectorViewModel : ObservableObject
         Problems.Clear();
         var analysis = _host.Analysis;
         if (analysis is null || Scope is null) return;
+        if (Mode == InspectorMode.Automation)
+        {
+            foreach (var d in analysis.For(Automation!.Path)) Problems.Add(new ProblemItem(d));
+            return;
+        }
+
         foreach (var d in analysis.For("factory.yaml"))
         {
             var hit = Mode == InspectorMode.Stage ? DiagnosticMatch.Stage(d, Stage!.Name)

@@ -55,9 +55,9 @@ public sealed class StageChange(string name, ChangeKind kind, BlueprintStage? be
 
 /// <summary>
 /// Something a stage depends on that changed although the stage itself did not: its worker, that worker's skills or
-/// runner, its prompt file, or an automation that starts it.
+/// runner, or its prompt file. (An automation that starts it is drawn as a tag with its own mark.)
 /// </summary>
-/// <param name="Kind">Worker, Skill, Runner, Prompt or Automation.</param>
+/// <param name="Kind">Worker, Skill, Runner or Prompt.</param>
 /// <param name="Text">What changed, in words: "Worker implementer changed".</param>
 /// <param name="FilePath">The file to show the text changes of.</param>
 public sealed record RelatedChange(string Kind, string Text, string FilePath);
@@ -459,7 +459,7 @@ public sealed class FactoryComparison
     // ---- what stages depend on ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// Marks the stages whose worker, worker skills, runner, prompt file or starting automation changed, so a
+    /// Marks the stages whose worker, worker skills, runner or prompt file changed, so a
     /// change made outside factory.yaml still shows where it lands on the blueprint.
     /// </summary>
     private void FindRelated()
@@ -502,14 +502,6 @@ public sealed class FactoryComparison
                 scope.Add(key, new RelatedChange("Runner", Verb(rf, $"Runner {runner}, used by {workerName},"), rf.Path));
         }
 
-        void AddAutomations(ScopeComparison scope, string key, Func<AutomationModel, bool> targets)
-        {
-            foreach (var a in After.Automations.Concat(Before.Automations.Where(b => After.Automations.All(x => x.Path != b.Path))))
-            {
-                if (targets(a) && changed.TryGetValue(a.Path, out var af)) scope.Add(key, new RelatedChange("Automation", Verb(af, $"Automation {a.Name}"), af.Path));
-            }
-        }
-
         foreach (var scope in Blueprint.All())
         {
             AddWorker(scope, StartKey, scope.Merged.Worker);
@@ -518,12 +510,10 @@ public sealed class FactoryComparison
                 if (scope.StageState(st.Name)?.Kind is ChangeKind.Added or ChangeKind.Removed) continue;
                 if (st.Kind != StageKind.Imported) AddWorker(scope, st.Name, st.Worker);
                 if (st.PromptFile is { } pf && changed.TryGetValue(pf, out var pfc)) scope.Add(st.Name, new RelatedChange("Prompt", Verb(pfc, $"Prompt {pf}"), pf));
-                AddAutomations(scope, st.Name, a => a.Stage == st.Name);
             }
         }
 
-        // Automations that hand work to a worker rather than a stage start at the top of the blueprint.
-        AddAutomations(Blueprint, StartKey, a => a.Stage is null && (a.Worker is null || a.Worker == Blueprint.Merged.Worker));
+        // Automations are drawn on the blueprint as tags of their own, which carry their own mark.
     }
 
     // ---- resources ----------------------------------------------------------------------------------------------

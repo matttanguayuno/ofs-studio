@@ -41,6 +41,58 @@ public class LayoutTests
     }
 
     [Test]
+    public void Automations_sit_above_what_they_start()
+    {
+        var model = FactoryAnalyzer.Analyze(SampleCatalog.Load("acme-engineering")).Model;
+        var root = model.Blueprint!.Root;
+        var plain = BlueprintLayout.Compute(root);
+        var layout = BlueprintLayout.Compute(root, entries:
+        [
+            new LayoutEntry("(automation)slack-intake", null),
+            new LayoutEntry("(automation)ready-issue", null),
+            new LayoutEntry("(automation)sentry-crash", "hotfix"),
+            new LayoutEntry("(automation)ghost", "no-such-stage"),
+        ]);
+
+        var start = layout.Find(LayoutNode.StartId)!;
+        var hotfix = layout.Find("hotfix")!;
+        var slack = layout.Find("(automation)slack-intake")!;
+        var ready = layout.Find("(automation)ready-issue")!;
+        var sentry = layout.Find("(automation)sentry-crash")!;
+        layout.Find("(automation)ghost").Should().BeNull("an automation that points at a missing stage is not drawn");
+
+        // The two that start at Start get a row of their own above it, side by side and centered on it.
+        slack.Rank.Should().Be(0);
+        ready.Rank.Should().Be(0);
+        start.Rank.Should().Be(1);
+        slack.Bottom.Should().BeLessThan(start.Y);
+        ((slack.X + ready.X + ready.Width) / 2).Should().BeApproximately(start.CenterX, 1);
+
+        // The Sentry alert sits in the row above the hotfix stage.
+        sentry.Rank.Should().Be(hotfix.Rank - 1);
+        sentry.Bottom.Should().BeLessThan(hotfix.Y);
+
+        // Each draws one entry path into its target, and the stages keep their order from top to bottom.
+        layout.Edges.Where(e => e.Style == EdgeStyle.Entry).Select(e => (e.From.Id, e.To.Id)).Should().BeEquivalentTo(new[]
+        {
+            ("(automation)slack-intake", LayoutNode.StartId),
+            ("(automation)ready-issue", LayoutNode.StartId),
+            ("(automation)sentry-crash", "hotfix"),
+        });
+        layout.Edges.Where(e => e.Style == EdgeStyle.Entry).Should().OnlyContain(e => e.Edge == null && e.Order == 0);
+        foreach (var n in plain.Nodes) layout.Find(n.Id)!.Rank.Should().Be(n.Rank + 1, n.Id);
+
+        foreach (var a in layout.Nodes)
+        foreach (var b in layout.Nodes.Where(b => b != a))
+        {
+            var overlap = a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+            overlap.Should().BeFalse($"{a.Id} overlaps {b.Id}");
+        }
+
+        WriteSvg(layout, "acme-root-automations.svg");
+    }
+
+    [Test]
     public void Layout_handles_broken_graphs()
     {
         var model = FactoryAnalyzer.Analyze(SampleCatalog.Load("needs-fixes")).Model;
@@ -61,7 +113,7 @@ public class LayoutTests
             var d = new StringBuilder($"M{F(e.Start.X)},{F(e.Start.Y)}");
             foreach (var s in e.Segments)
                 d.Append(s.Control is { } c ? $" Q{F(c.X)},{F(c.Y)} {F(s.To.X)},{F(s.To.Y)}" : $" L{F(s.To.X)},{F(s.To.Y)}");
-            var color = e.Style == EdgeStyle.Loop ? "#c0620a" : "#888";
+            var color = e.Style == EdgeStyle.Loop ? "#c0620a" : e.Style == EdgeStyle.Entry ? "#5b5bd6" : "#888";
             sb.Append($"<path d='{d}' fill='none' stroke='{color}' stroke-width='1.5' {(e.Style == EdgeStyle.Loop ? "stroke-dasharray='5 4'" : "")}/>");
             var end = e.Route[^1];
             sb.Append($"<circle cx='{F(end.X)}' cy='{F(end.Y)}' r='3' fill='{color}'/>");

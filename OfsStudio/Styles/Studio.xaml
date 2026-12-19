@@ -41,6 +41,9 @@
       <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#FFF3D6" />
       <SolidColorBrush x:Key="DiffAffectedBrush" Color="#5B5BD6" />
       <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#ECEBFC" />
+      <!-- Automations on the blueprint: neutral slate, so they are never mistaken for a worker's color. -->
+      <SolidColorBrush x:Key="EntryBrush" Color="#556075" />
+      <SolidColorBrush x:Key="EntryTintBrush" Color="#ECEFF4" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#7FA3FF" />
@@ -81,6 +84,8 @@
       <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#3A3017" />
       <SolidColorBrush x:Key="DiffAffectedBrush" Color="#A5A6FF" />
       <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#26264A" />
+      <SolidColorBrush x:Key="EntryBrush" Color="#A9B3C6" />
+      <SolidColorBrush x:Key="EntryTintBrush" Color="#272C36" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="HighContrast">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#3B6FE0" />
@@ -121,6 +126,9 @@
       <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#FFF3D6" />
       <SolidColorBrush x:Key="DiffAffectedBrush" Color="#5B5BD6" />
       <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#ECEBFC" />
+      <!-- Automations on the blueprint: neutral slate, so they are never mistaken for a worker's color. -->
+      <SolidColorBrush x:Key="EntryBrush" Color="#556075" />
+      <SolidColorBrush x:Key="EntryTintBrush" Color="#ECEFF4" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -591,5 +599,14 @@
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- A row in a list of files: flat, full width, highlighted on hover. -->
+  <Style x:Key="FileRowButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
+    <Setter Property="Padding" Value="16,10,16,10" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
   </Style>
 </ResourceDictionary>

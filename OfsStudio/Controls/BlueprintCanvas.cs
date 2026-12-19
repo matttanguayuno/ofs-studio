@@ -171,10 +171,12 @@ public sealed partial class BlueprintCanvas : UserControl
         var oy = _oy;
 
         var edgeBrush = WorkerPalette.Resource("EdgeBrush");
+        var entryBrush = WorkerPalette.Resource("EntryBrush");
         foreach (var e in layout.Edges)
         {
             var mark = DiffOf(e);
-            var (line, arrow) = EdgeShapes(e, mark == DiffMark.None ? edgeBrush : WorkerPalette.Resource(DiffMarks.BrushKey(mark)), ox, oy);
+            var plain = e.Style == EdgeStyle.Entry ? entryBrush : edgeBrush;
+            var (line, arrow) = EdgeShapes(e, mark == DiffMark.None ? plain : WorkerPalette.Resource(DiffMarks.BrushKey(mark)), ox, oy);
             if (mark == DiffMark.Removed) line.StrokeDashArray = [5, 3];
             if (mark != DiffMark.None) line.StrokeThickness = 2;
             _surface.Children.Add(line);
@@ -184,20 +186,22 @@ public sealed partial class BlueprintCanvas : UserControl
 
         var stageTemplate = (DataTemplate)Application.Current.Resources["StageNodeTemplate"];
         var terminalTemplate = (DataTemplate)Application.Current.Resources["TerminalNodeTemplate"];
+        var entryTemplate = (DataTemplate)Application.Current.Resources["EntryNodeTemplate"];
         foreach (var n in layout.Nodes)
         {
             if (!_graph.Nodes.TryGetValue(n.Id, out var vm)) continue;
             var view = new ContentControl
             {
                 Content = vm,
-                ContentTemplate = vm.IsTerminal ? terminalTemplate : stageTemplate,
+                ContentTemplate = vm.IsEntry ? entryTemplate : vm.IsTerminal ? terminalTemplate : stageTemplate,
                 Width = n.Width,
                 Height = n.Height,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch,
                 IsTabStop = false,
             };
-            AutomationProperties.SetName(view, vm.IsTerminal ? vm.Title : $"Stage {vm.Title}");
+            AutomationProperties.SetName(view, vm.IsEntry ? $"Automation {vm.Title}" : vm.IsTerminal ? vm.Title : $"Stage {vm.Title}");
+            if (vm.Tooltip is { } tip) ToolTipService.SetToolTip(view, tip);
             Canvas.SetLeft(view, n.X + ox);
             Canvas.SetTop(view, n.Y + oy);
             var id = n.Id;
@@ -212,7 +216,13 @@ public sealed partial class BlueprintCanvas : UserControl
             {
                 args.Handled = true;
                 if (!IsReadOnly && WorkerRowAt(args.OriginalSource, view) is not null) return;
-                if (vm.IsScope) vm.OpenScopeCommand?.Execute(vm.Stage!.Name);
+                if (vm.IsEntry)
+                {
+                    // Close the tag's tooltip first: the page is about to change under it.
+                    ToolTipService.SetToolTip(view, null);
+                    vm.OpenCommand?.Execute(vm.Automation!.Path);
+                }
+                else if (vm.IsScope) vm.OpenScopeCommand?.Execute(vm.Stage!.Name);
                 else if (vm.Stage is not null && !IsReadOnly) BeginRename(id);
             };
             view.PointerPressed += (_, args) => args.Handled = true;
@@ -306,6 +316,12 @@ public sealed partial class BlueprintCanvas : UserControl
             IsHitTestVisible = false,
         };
         if (e.Style == EdgeStyle.Loop) line.StrokeDashArray = [4, 3];
+        if (e.Style == EdgeStyle.Entry)
+        {
+            // Dotted: an automation hands over the work; it is not a step of the blueprint.
+            line.StrokeDashArray = [1, 2];
+            line.StrokeDashCap = PenLineCap.Round;
+        }
 
         // Arrowhead at the end of the route.
         var tip = e.Segments.Count > 0 ? e.Segments[^1].To : e.Start;
@@ -363,6 +379,15 @@ public sealed partial class BlueprintCanvas : UserControl
             {
                 // Changed paths keep their color; the ones around the selection get thicker.
                 line.StrokeThickness = hit ? 3 : 2;
+                continue;
+            }
+
+            if (edge.Style == EdgeStyle.Entry)
+            {
+                // Automation paths keep their color and fade when something else is selected.
+                var faded = selected is not null && !hit;
+                line.Opacity = arrow.Opacity = faded ? 0.35 : 1;
+                line.StrokeThickness = hit ? 2.25 : 1.5;
                 continue;
             }
 

@@ -74,7 +74,8 @@ public sealed partial class BlueprintViewModel : ObservableObject
             foreach (var (edge, label) in Graph.Labels) label.IsHighlighted = edge.From.Id == value || edge.To.Id == value;
         }
 
-        Inspector.Show(Scope, value is null || Scope is null ? null : value == LayoutNode.StartId ? "start" : Scope.Find(value)?.Name);
+        var automation = value is null ? null : Graph?.Nodes.GetValueOrDefault(value)?.Automation;
+        Inspector.Show(Scope, value is null || Scope is null ? null : value == LayoutNode.StartId ? "start" : Scope.Find(value)?.Name, automation);
     }
 
     public void Refresh()
@@ -144,7 +145,11 @@ public sealed partial class BlueprintViewModel : ObservableObject
         var gates = scope.Stages.Sum(s => s.Gates.Count);
         ScopeSummary = $"{scope.Stages.Count} stages · {gates} {(gates == 1 ? "gate" : "gates")} · led by {scope.Worker ?? "?"}";
 
-        Graph = GraphBuilder.Build(scope, _host.Palette, OpenScopeCommand, _host.Analysis!.For("factory.yaml").ToList());
+        var analysis = _host.Analysis!;
+        var automations = AutomationEntry.For(scope, model.Automations, model.Foreman?.Name,
+            errors: a => analysis.For(a.Path).Count(d => d.Severity == Severity.Error));
+        Graph = GraphBuilder.Build(scope, _host.Palette, OpenScopeCommand, analysis.For("factory.yaml").ToList(),
+            automations: automations, openAutomation: OpenAutomationCommand);
         var keep = SelectedId;
         if (keep is not null && !Graph.Nodes.ContainsKey(keep)) keep = null;
         SelectedId = null;
@@ -163,6 +168,12 @@ public sealed partial class BlueprintViewModel : ObservableObject
             SelectedId = null;
             Refresh();
         });
+    }
+
+    [RelayCommand]
+    private void OpenAutomation(string? path)
+    {
+        if (path is not null) _host.OpenFile(path);
     }
 
     [RelayCommand]

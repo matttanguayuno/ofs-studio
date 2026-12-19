@@ -138,11 +138,29 @@
         </muxc:ItemsRepeater>
       </StackPanel>
 
+      <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasSkills, Mode=OneWay}">
+        <controls:SectionHeading Title="Skills" Glyph="&#xE8F1;" Count="{x:Bind ViewModel.Skills.Count, Mode=OneWay}" Hint="Know-how a worker reads when it needs it. Shared skills are open to every worker." />
+        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Skills, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
+          <muxc:ItemsRepeater.Layout>
+            <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="92" MinRowSpacing="12" />
+          </muxc:ItemsRepeater.Layout>
+        </muxc:ItemsRepeater>
+      </StackPanel>
+
       <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasAutomations, Mode=OneWay}">
-        <controls:SectionHeading Title="Automations" Glyph="&#xE945;" Count="{x:Bind ViewModel.Automations.Count, Mode=OneWay}" Hint="What starts the work: a message, an issue, an alert or a schedule." />
+        <controls:SectionHeading Title="Automations" Glyph="&#xE945;" Count="{x:Bind ViewModel.Automations.Count, Mode=OneWay}" Hint="What starts the work: a message, an issue, an alert or a schedule. The blueprint shows each one above where it starts." />
         <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Automations, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
           <muxc:ItemsRepeater.Layout>
             <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="84" MinRowSpacing="12" />
+          </muxc:ItemsRepeater.Layout>
+        </muxc:ItemsRepeater>
+      </StackPanel>
+
+      <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasWebhooks, Mode=OneWay}">
+        <controls:SectionHeading Title="Webhooks" Glyph="&#xE71B;" Count="{x:Bind ViewModel.Webhooks.Count, Mode=OneWay}" Hint="Addresses that other services call to start work." />
+        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Webhooks, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
+          <muxc:ItemsRepeater.Layout>
+            <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="64" MinRowSpacing="12" />
           </muxc:ItemsRepeater.Layout>
         </muxc:ItemsRepeater>
       </StackPanel>
@@ -177,6 +195,39 @@
             <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="84" MinRowSpacing="12" />
           </muxc:ItemsRepeater.Layout>
         </muxc:ItemsRepeater>
+      </StackPanel>
+
+      <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasImports, Mode=OneWay}">
+        <controls:SectionHeading Title="Imports" Glyph="&#xE896;" Count="{x:Bind ViewModel.Imports.Count, Mode=OneWay}" Hint="Parts this factory takes from another repository instead of defining them here." />
+        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Imports, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
+          <muxc:ItemsRepeater.Layout>
+            <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="64" MinRowSpacing="12" />
+          </muxc:ItemsRepeater.Layout>
+        </muxc:ItemsRepeater>
+      </StackPanel>
+
+      <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasSourceFiles, Mode=OneWay}">
+        <controls:SectionHeading Title="Source files" Glyph="&#xE8A5;" Count="{x:Bind ViewModel.SourceFiles.Count, Mode=OneWay}" Hint="The factory's own settings, its README and stage prompts. Each card above opens its own file." />
+        <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
+          <ItemsControl ItemsSource="{x:Bind ViewModel.SourceFiles, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SourceFileItem">
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{x:Bind OpenCommand}" CommandParameter="{x:Bind Path}" Style="{StaticResource FileRowButtonStyle}">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind Glyph}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceBrush}" Style="{StaticResource CodeTextStyle}" FontSize="13" Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Kind}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

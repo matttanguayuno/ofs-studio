@@ -9,7 +9,13 @@ public enum NodeKind
     Start,
     Stage,
     End,
+
+    /// <summary>An automation: something outside the factory (a message, an issue, an alert, a schedule) that starts work.</summary>
+    Entry,
 }
+
+/// <summary>An automation drawn on the diagram, pointing at the stage it starts, or at Start when <see cref="Stage"/> is null.</summary>
+public sealed record LayoutEntry(string Id, string? Stage);
 
 public sealed class LayoutNode
 {
@@ -44,6 +50,9 @@ public enum EdgeStyle
 
     /// <summary>Transition to an earlier (or the same) stage: a revision loop.</summary>
     Loop,
+
+    /// <summary>From an automation to where it starts the work.</summary>
+    Entry,
 }
 
 /// <summary>A path segment: a straight line to <see cref="To"/>, or a quadratic curve through <see cref="Control"/>.</summary>
@@ -118,6 +127,15 @@ public sealed record LayoutOptions
 
     public double LabelWidth { get; init; } = 176;
 
+    public double EntryWidth { get; init; } = 200;
+
+    public double EntryHeight { get; init; } = 34;
+
+    /// <summary>Space between a row of automations and the row they point at, when the row holds nothing else.</summary>
+    public double EntryRowGap { get; init; } = 40;
+
+    public double EntryGap { get; init; } = 14;
+
     public static LayoutOptions Default { get; } = new();
 }
 
@@ -145,7 +163,13 @@ public static class BlueprintLayout
 
     public static bool HasChips(BlueprintStage s) => s.Gates.Count > 0 || s.Kind != StageKind.Leaf || s.PromptFile is not null;
 
-    public static GraphLayout Compute(BlueprintScope scope, LayoutOptions? options = null)
+    /// <param name="scope">The level to lay out.</param>
+    /// <param name="options">Sizes and spacing.</param>
+    /// <param name="entries">
+    /// Automations to draw. One that starts at Start goes in a row above it; one that starts a stage goes in the row
+    /// above that stage. They never change where the stages go relative to each other.
+    /// </param>
+    public static GraphLayout Compute(BlueprintScope scope, LayoutOptions? options = null, IReadOnlyList<LayoutEntry>? entries = null)
     {
         var o = options ?? LayoutOptions.Default;
         var layout = new GraphLayout();
@@ -213,6 +237,30 @@ public static class BlueprintLayout
 
         var maxStageRank = layout.Nodes.Where(n => n.Kind == NodeKind.Stage).Select(n => rank[n]).DefaultIfEmpty(0).Max();
         rank[end] = maxStageRank + 1;
+
+        // Automations sit one row above what they start. Ones that start at Start get a row of their own on top.
+        var targets = (entries ?? [])
+            .Select(e => (Entry: e, Target: e.Stage is null ? start : byId.GetValueOrDefault(e.Stage)))
+            .Where(x => x.Target is not null && x.Target.Kind != NodeKind.End)
+            .ToList();
+        if (targets.Any(x => x.Target == start))
+        {
+            foreach (var n in layout.Nodes) rank[n]++;
+        }
+
+        var entryIndex = 0;
+        foreach (var (entry, target) in targets)
+        {
+            var node = new LayoutNode { Id = entry.Id, Kind = NodeKind.Entry, Width = o.EntryWidth, Height = o.EntryHeight };
+            layout.Nodes.Add(node);
+            byId[node.Id] = node;
+            rank[node] = rank[target!] - 1;
+            // A made-up edge keys the route like any other; it is not stored on the drawn edge.
+            forward.Add((node, target!, new BlueprintEdge(target!.Id, null, -1 - entryIndex++, false, 0)));
+            var at = discovery.IndexOf(target!);
+            discovery.Insert(at < 0 ? discovery.Count : at, node);
+        }
+
         foreach (var n in layout.Nodes) n.Rank = rank[n];
 
         // 3. Virtual nodes for edges spanning several ranks.
@@ -287,13 +335,29 @@ public static class BlueprintLayout
                 var layer = layers[r];
                 var desired = layer.Select(v =>
                 {
-                    var nb = down ? v.Up : v.Down;
-                    if (nb.Count == 0) nb = down ? v.Down : v.Up;
+                    // Automations follow what they start; they never pull a stage toward themselves.
+                    List<VNode> Neighbors(bool up) => (up ? v.Up : v.Down).Where(n => IsEntry(v) || !IsEntry(n)).ToList();
+                    var nb = Neighbors(down);
+                    if (nb.Count == 0) nb = Neighbors(!down);
                     // Real stages align with real neighbors; lanes only matter when there is nothing else.
                     if (v.Real is not null && nb.Any(n => n.Real is not null)) nb = nb.Where(n => n.Real is not null).ToList();
                     return nb.Count == 0 ? v.X : Median(nb.Select(n => n.X + n.Width / 2)) - v.Width / 2;
                 }).ToArray();
                 PlaceByPriority(layer, desired, o);
+            }
+        }
+
+        // A row of automations that start at Start is centered over it.
+        if (targets.Any(x => x.Target == start))
+        {
+            var row = layers[0];
+            var startV = vnodes[start];
+            var total = row.Sum(v => v.Width) + o.EntryGap * (row.Count - 1);
+            var x0 = startV.X + startV.Width / 2 - total / 2;
+            foreach (var v in row)
+            {
+                v.X = x0;
+                x0 += v.Width + o.EntryGap;
             }
         }
 
@@ -306,7 +370,8 @@ public static class BlueprintLayout
         for (var r = 0; r <= maxRank; r++)
         {
             rowTop[r] = y;
-            y += rowHeight[r] + o.RankGap;
+            var onlyEntries = layers[r].Count > 0 && layers[r].All(IsEntry);
+            y += rowHeight[r] + (onlyEntries ? o.EntryRowGap : o.RankGap);
         }
 
         rowTop[maxRank + 1] = y;
@@ -320,7 +385,10 @@ public static class BlueprintLayout
             v.X += xOffset;
             if (v.Real is null) continue;
             v.Real.X = v.X;
-            v.Real.Y = rowTop[v.Rank] + (rowHeight[v.Rank] - v.Real.Height) / 2;
+            // Automations sit at the bottom of their row, close to what they start.
+            v.Real.Y = v.Real.Kind == NodeKind.Entry
+                ? rowTop[v.Rank] + rowHeight[v.Rank] - v.Real.Height
+                : rowTop[v.Rank] + (rowHeight[v.Rank] - v.Real.Height) / 2;
         }
 
         // 6. Routes.
@@ -328,7 +396,8 @@ public static class BlueprintLayout
         var inPorts = PortSlots(forward.Select(f => (f.To, f.Edge)), byTarget: true, chains: chains, forward: forward);
         foreach (var f in forward)
         {
-            var le = new LayoutEdge { From = f.From, To = f.To, Edge = f.Edge, Style = EdgeStyle.Forward };
+            var isEntry = f.From.Kind == NodeKind.Entry;
+            var le = new LayoutEdge { From = f.From, To = f.To, Edge = isEntry ? null : f.Edge, Style = isEntry ? EdgeStyle.Entry : EdgeStyle.Forward };
             var chain = chains[f];
             var pts = new List<Pt>();
             var sx = Slot(f.From, outPorts, f.Edge, f.From);
@@ -405,9 +474,13 @@ public static class BlueprintLayout
         return layout;
     }
 
-    private static double Gap(VNode v, LayoutOptions o) => v.Real is null ? 18 : o.NodeGap;
+    private static double Gap(VNode v, LayoutOptions o) => v.Real is null ? 18 : v.Real.Kind == NodeKind.Entry ? o.EntryGap : o.NodeGap;
 
-    private static double Priority(VNode v) => v.Real is null ? v.Up.Count + v.Down.Count : 1000 + 10 * (v.Up.Count + v.Down.Count);
+    /// <summary>Stages win over automations, which win over the lanes of long edges.</summary>
+    private static double Priority(VNode v) => v.Real is null ? v.Up.Count + v.Down.Count
+        : v.Real.Kind == NodeKind.Entry ? 500 : 1000 + 10 * (v.Up.Count + v.Down.Count);
+
+    private static bool IsEntry(VNode v) => v.Real?.Kind == NodeKind.Entry;
 
     /// <summary>
     /// Places nodes of one layer at their desired positions in order of priority. A node can push lower-priority

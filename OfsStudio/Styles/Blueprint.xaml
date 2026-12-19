@@ -167,6 +167,57 @@
     </Grid>
   </DataTemplate>
 
+  <!-- An automation: a tag above the stage it starts (or above Start), joined to it by a dotted line. -->
+  <DataTemplate x:Key="EntryNodeTemplate">
+    <Grid Opacity="{Binding CardOpacity}">
+      <Border Margin="-3"
+              BorderBrush="{ThemeResource PrimaryBrush}"
+              BorderThickness="2"
+              CornerRadius="20"
+              Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}" />
+      <Border Padding="5,0,12,0"
+              Background="{ThemeResource SurfaceBrush}"
+              BorderBrush="{ThemeResource EntryBrush}"
+              BorderThickness="1"
+              CornerRadius="17">
+        <Grid ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Width="24" Height="24" VerticalAlignment="Center" Background="{ThemeResource EntryTintBrush}" CornerRadius="12">
+            <FontIcon FontSize="12" Foreground="{ThemeResource EntryBrush}" Glyph="{Binding Glyph}" />
+          </Border>
+          <TextBlock Grid.Column="1"
+                     VerticalAlignment="Center"
+                     FontSize="12.5"
+                     FontWeight="SemiBold"
+                     Foreground="{ThemeResource OnSurfaceBrush}"
+                     MaxLines="1"
+                     Text="{Binding Title}"
+                     TextTrimming="CharacterEllipsis"
+                     TextWrapping="NoWrap" />
+          <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+            <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelSmall}" Text="off"
+                       Visibility="{Binding IsDisabled, Converter={StaticResource BoolToVisibility}}" />
+            <Border MinWidth="20" Height="20" Padding="5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="10" UseLayoutRounding="False"
+                    Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,0" Foreground="{ThemeResource OnErrorBrush}" Style="{StaticResource LabelSmall}" Text="{Binding ErrorText}" UseLayoutRounding="False" />
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <!-- On a comparison: new, removed or changed. -->
+      <Border Margin="-3" BorderBrush="{Binding DiffBrush}" BorderThickness="2" CornerRadius="20" IsHitTestVisible="False"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" />
+      <Border Margin="0,-12,0,0" Padding="7,1,7,1" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{Binding DiffBrush}" CornerRadius="9"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" ToolTipService.ToolTip="{Binding DiffTooltip}">
+        <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="{Binding DiffText}" />
+      </Border>
+    </Grid>
+  </DataTemplate>
+
   <DataTemplate x:Key="EdgeLabelTemplate">
     <Grid>
     <Border Height="24"

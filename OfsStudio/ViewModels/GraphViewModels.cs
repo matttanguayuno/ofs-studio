@@ -115,7 +115,18 @@ public sealed partial class StageNodeViewModel : ObservableObject
 
     public string ErrorText => ErrorCount.ToString();
 
-    public bool IsTerminal => Kind != NodeKind.Stage;
+    public bool IsTerminal => Kind is NodeKind.Start or NodeKind.End;
+
+    /// <summary>An automation's tag, drawn above what it starts.</summary>
+    public bool IsEntry => Kind == NodeKind.Entry;
+
+    public AutomationEntry? Automation { get; init; }
+
+    /// <summary>Shown on hover over the card (automation tags).</summary>
+    public string? Tooltip { get; init; }
+
+    /// <summary>A turned-off automation is drawn faded.</summary>
+    public bool IsDisabled { get; init; }
 
     public bool IsStart => Kind == NodeKind.Start;
 
@@ -124,6 +135,9 @@ public sealed partial class StageNodeViewModel : ObservableObject
     public bool IsScope => Stage?.Kind == StageKind.Scope;
 
     public ICommand? OpenScopeCommand { get; init; }
+
+    /// <summary>Opens an automation's file (given its path), on double-click of its tag.</summary>
+    public ICommand? OpenCommand { get; init; }
 
     /// <summary>False on a comparison diagram, which cannot be edited.</summary>
     public bool IsEditable { get; init; } = true;
@@ -153,8 +167,8 @@ public sealed partial class StageNodeViewModel : ObservableObject
 
     public Brush? DiffTint => HasDiff ? WorkerPalette.Resource(DiffMarks.TintKey(Diff)) : null;
 
-    /// <summary>A removed stage is drawn faded.</summary>
-    public double CardOpacity => Diff == DiffMark.Removed ? 0.55 : 1;
+    /// <summary>A removed stage, or an automation that is turned off, is drawn faded.</summary>
+    public double CardOpacity => Diff == DiffMark.Removed || IsDisabled ? 0.55 : 1;
 
     [ObservableProperty]
     private bool _isSelected;

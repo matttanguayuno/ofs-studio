@@ -15,14 +15,36 @@ public static class GraphBuilder
     /// <param name="openScope">Opens a sub-workflow (given the stage name).</param>
     /// <param name="diagnostics">Problems in factory.yaml, counted on each card. None on a comparison.</param>
     /// <param name="comparison">When set, <paramref name="scope"/> is its merged level and every card and path is marked.</param>
+    /// <param name="automations">Automations that start work at this level, drawn as tags above what they start.</param>
+    /// <param name="openAutomation">Opens an automation (given its file path) on double-click of its tag.</param>
     public static BlueprintGraph Build(BlueprintScope scope, WorkerPalette palette, ICommand? openScope,
-        IReadOnlyList<Diagnostic>? diagnostics = null, ScopeComparison? comparison = null)
+        IReadOnlyList<Diagnostic>? diagnostics = null, ScopeComparison? comparison = null,
+        IReadOnlyList<AutomationEntry>? automations = null, ICommand? openAutomation = null)
     {
-        var layout = BlueprintLayout.Compute(scope);
+        var entries = automations?.ToDictionary(a => a.Id, StringComparer.Ordinal) ?? [];
+        var layout = BlueprintLayout.Compute(scope, entries: entries.Values.Select(a => new LayoutEntry(a.Id, a.Stage)).ToList());
         var editable = comparison is null;
         var nodes = new Dictionary<string, StageNodeViewModel>(StringComparer.Ordinal);
         foreach (var n in layout.Nodes)
         {
+            if (n.Kind == NodeKind.Entry)
+            {
+                var a = entries[n.Id];
+                nodes[n.Id] = new StageNodeViewModel
+                {
+                    Id = n.Id, Kind = n.Kind, Title = a.Title, Glyph = a.Glyph, Automation = a, IsEditable = false, OpenCommand = openAutomation,
+                    Tooltip = a.Tooltip(scope), IsDisabled = !a.Enabled, ErrorCount = a.ErrorCount, Diff = a.Diff,
+                    DiffTooltip = a.Diff switch
+                    {
+                        DiffMark.Added => "This automation is new",
+                        DiffMark.Removed => "This automation was removed",
+                        DiffMark.None => null,
+                        _ => "This automation changed",
+                    },
+                };
+                continue;
+            }
+
             if (n.Kind == NodeKind.Start)
             {
                 nodes[n.Id] = new StageNodeViewModel
@@ -97,6 +119,13 @@ public static class GraphBuilder
         var edgeDiffs = new Dictionary<LayoutEdge, DiffMark>();
         foreach (var e in layout.Edges)
         {
+            // The path from an automation's tag takes the tag's mark: new, removed or changed.
+            if (e.Style == EdgeStyle.Entry)
+            {
+                if (nodes.GetValueOrDefault(e.From.Id)?.Diff is { } em and not DiffMark.None) edgeDiffs[e] = em;
+                continue;
+            }
+
             var change = comparison is not null && e.Edge is { } be ? comparison.EdgeState(be) : null;
             var mark = change is null ? DiffMark.None : DiffMarks.From(change.Kind);
             if (mark != DiffMark.None) edgeDiffs[e] = mark;

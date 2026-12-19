@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Microsoft.UI.Xaml.Media;
 using Ofs.Core;
 using Ofs.Core.Model;
+using Ofs.Core.Workspace;
 using Ofs.Core.Yaml;
 using OfsStudio.Services;
 
@@ -42,8 +43,11 @@ public sealed class CardItem
     private readonly Brush? _accent;
     private readonly Brush? _tint;
 
+    /// <summary>The color of the bar on the card's left edge; none when left unset or set to null.</summary>
+    [System.Diagnostics.CodeAnalysis.AllowNull]
     public Brush Accent { get => _accent ?? WorkerPalette.Resource("OnSurfaceVariantBrush"); init => _accent = value; }
 
+    [System.Diagnostics.CodeAnalysis.AllowNull]
     public Brush Tint { get => _tint ?? WorkerPalette.Resource("SurfaceVariantBrush"); init => _tint = value; }
 
     public bool HasAccentBar => _accent is not null;
@@ -57,6 +61,19 @@ public sealed class CardItem
     public string? Path { get; init; }
 
     public ICommand? OpenCommand { get; init; }
+}
+
+/// <summary>One file in the Overview's list of source files.</summary>
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed class SourceFileItem(string path, string kind, string glyph, ICommand open)
+{
+    public string Path { get; } = path;
+
+    public string Kind { get; } = kind;
+
+    public string Glyph { get; } = glyph;
+
+    public ICommand OpenCommand { get; } = open;
 }
 
 [Microsoft.UI.Xaml.Data.Bindable]
@@ -99,6 +116,23 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
 
     public ObservableCollection<CardItem> Quality { get; } = [];
 
+    public ObservableCollection<CardItem> Skills { get; } = [];
+
+    public ObservableCollection<CardItem> Webhooks { get; } = [];
+
+    public ObservableCollection<CardItem> Imports { get; } = [];
+
+    /// <summary>factory.yaml, the README, stage prompts and any other file the spec does not give a place.</summary>
+    public ObservableCollection<SourceFileItem> SourceFiles { get; } = [];
+
+    public bool HasSkills => Skills.Count > 0;
+
+    public bool HasWebhooks => Webhooks.Count > 0;
+
+    public bool HasImports => Imports.Count > 0;
+
+    public bool HasSourceFiles => SourceFiles.Count > 0;
+
     public bool HasAutomations => Automations.Count > 0;
 
     public bool HasRunners => Runners.Count > 0;
@@ -129,7 +163,15 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
         Runners.Clear();
         Repositories.Clear();
         Quality.Clear();
-        if (model is null || analysis is null) return;
+        Skills.Clear();
+        Webhooks.Clear();
+        Imports.Clear();
+        SourceFiles.Clear();
+        if (model is null || analysis is null)
+        {
+            NotifySections();
+            return;
+        }
 
         Name = model.Name;
         Description = model.Description;
@@ -247,10 +289,78 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
             });
         }
 
-        OnPropertyChanged(nameof(HasAutomations));
-        OnPropertyChanged(nameof(HasRunners));
-        OnPropertyChanged(nameof(HasRepositories));
-        OnPropertyChanged(nameof(HasQuality));
+        // Shared skills first, then each worker's own.
+        foreach (var sk in model.Skills.OrderBy(s => s.Name, StringComparer.Ordinal)
+                     .Concat(model.Workers.Values.SelectMany(w => w.Skills).OrderBy(s => s.Worker, StringComparer.Ordinal).ThenBy(s => s.Name, StringComparer.Ordinal)))
+        {
+            Skills.Add(new CardItem
+            {
+                Title = sk.Name,
+                Badge = sk.Worker is { } owner ? $"{owner} only" : "shared",
+                Description = FirstSentence(sk.Description),
+                Accent = sk.Worker is { } w ? host.Palette.BrushFor(w) : null,
+                Tint = sk.Worker is { } wt ? host.Palette.TintFor(wt) : null,
+                Glyph = Glyphs.Skill,
+                Path = sk.Path,
+                OpenCommand = OpenCommand,
+            });
+        }
+
+        foreach (var h in model.Webhooks)
+        {
+            Webhooks.Add(new CardItem
+            {
+                Title = h.Name,
+                Subtitle = h.SecretName is { } secret ? $"auth: {h.AuthMode} · secret: {secret}" : $"auth: {h.AuthMode}",
+                Description = FirstSentence(h.Description),
+                Glyph = Glyphs.Webhook,
+                Path = h.Path,
+                OpenCommand = OpenCommand,
+            });
+        }
+
+        foreach (var i in model.Imports.Values)
+        {
+            Imports.Add(new CardItem
+            {
+                Title = i.Name,
+                Subtitle = string.IsNullOrEmpty(i.Source) ? null : $"from {i.Source}",
+                Description = FirstSentence(i.Description),
+                Glyph = Glyphs.Import,
+                Path = i.Path,
+                OpenCommand = OpenCommand,
+            });
+        }
+
+        // The raw files that have no card above: the factory settings, the README, prompts and anything else.
+        foreach (var f in model.Workspace.Files
+                     .Where(f => f.Kind is FileKind.Factory or FileKind.Readme or FileKind.StagePrompt or FileKind.Other)
+                     .OrderBy(f => f.Kind switch { FileKind.Factory => 0, FileKind.Readme => 1, FileKind.StagePrompt => 2, _ => 3 })
+                     .ThenBy(f => f.Path, StringComparer.Ordinal))
+        {
+            var (kind, glyph) = f.Kind switch
+            {
+                FileKind.Factory => ("Factory settings and blueprint", Glyphs.Blueprint),
+                FileKind.Readme => ("Read me", Glyphs.Info),
+                FileKind.StagePrompt => ("Stage prompt", Glyphs.Document),
+                _ => ("Other file", Glyphs.Document),
+            };
+            SourceFiles.Add(new SourceFileItem(f.Path, kind, glyph, OpenCommand));
+        }
+
+        NotifySections();
+    }
+
+    private void NotifySections()
+    {
+        foreach (var name in new[]
+                 {
+                     nameof(HasAutomations), nameof(HasRunners), nameof(HasRepositories), nameof(HasQuality),
+                     nameof(HasSkills), nameof(HasWebhooks), nameof(HasImports), nameof(HasSourceFiles),
+                 })
+        {
+            OnPropertyChanged(name);
+        }
     }
 
     private static string Plural(int n, string word) => $"{n} {word}{(n == 1 ? "" : "s")}";

@@ -85,7 +85,7 @@ public sealed partial class BlueprintCanvas
 
         foreach (var n in _graph.Layout.Nodes)
         {
-            if (n.Kind == NodeKind.End || !_graph.Nodes.TryGetValue(n.Id, out var vm)) continue;
+            if (n.Kind is NodeKind.End or NodeKind.Entry || !_graph.Nodes.TryGetValue(n.Id, out var vm)) continue;
             if (n.Kind == NodeKind.Stage && vm.Stage is null) continue;
             var handle = CreateHandle(n.Id);
             Canvas.SetLeft(handle, n.X + _ox + n.Width / 2 - HandleSize / 2);
@@ -264,7 +264,7 @@ public sealed partial class BlueprintCanvas
         if (_graph is null) return null;
         foreach (var n in _graph.Layout.Nodes)
         {
-            if (n.Id == fromId || n.Kind == NodeKind.Start) continue;
+            if (n.Id == fromId || n.Kind is NodeKind.Start or NodeKind.Entry) continue;
             if (n.Kind == NodeKind.Stage && _graph.Nodes.GetValueOrDefault(n.Id)?.Stage is null) continue;
             var x = n.X + _ox;
             var y = n.Y + _oy;

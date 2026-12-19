@@ -176,6 +176,37 @@
           </Button>
         </StackPanel>
 
+        <!-- Automation -->
+        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsAutomation, Mode=OneWay}">
+          <StackPanel Spacing="6">
+            <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Starts when" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Triggers, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,0,0,6" Padding="10,8" Background="{ThemeResource SurfaceVariantBrush}" ColumnSpacing="8" CornerRadius="8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE945;" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource BodyMedium}" Text="{Binding}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasInstructions, Mode=OneWay}">
+            <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="What it asks for" />
+            <TextBlock Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.Instructions, Mode=OneWay}" TextWrapping="Wrap" MaxLines="8" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <Button HorizontalAlignment="Stretch" Command="{x:Bind ViewModel.OpenAutomationCommand}" Style="{StaticResource OutlineButtonStyle}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon FontSize="13" Glyph="&#xE8A7;" />
+              <TextBlock Text="Open automation" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
         <!-- Transitions -->
         <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasTransitions, Mode=OneWay}">
           <Grid>

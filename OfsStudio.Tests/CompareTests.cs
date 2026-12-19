@@ -178,7 +178,7 @@ public class CompareTests
 
         // Nothing in factory.yaml changed, yet the blueprint shows where each change lands.
         root.ChangeCount.Should().Be(0);
-        root.Related("hotfix").Select(r => r.Kind).Should().Contain(["Worker", "Automation"]);
+        root.Related("hotfix").Select(r => r.Kind).Should().Equal(["Worker"], "the automation that starts hotfix is marked on its own tag");
         root.Related("hotfix").Should().Contain(r => r.Text == "Worker implementer changed" && r.FilePath == "workers/implementer/worker.md");
         root.Related("spec").Select(r => r.Kind).Should().Contain(["Prompt", "Skill"]);
         root.Related("spec").Should().Contain(r => r.Text == "Skill spec-format of spec-writer changed");

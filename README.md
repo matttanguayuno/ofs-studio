@@ -21,7 +21,8 @@ The goal is to find out what first-class OFS support could look like in a design
 **Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. A comparison always opens on the blueprint, and you get:
 
 - the blueprint with every change marked: new stages and paths in green, removed ones in red (faded, dashed), changed ones in amber. Click a stage to see each field before and after; double-click a sub-workflow to see what changed inside it;
-- stages that are the same but use something that changed are marked in violet ("uses a change"): their worker, the worker's own skills, its runner, the stage's prompt file, or an automation that starts it. Hover the tag to see what changed, or click the stage and follow **See it** to the file. Shared skills, which every worker uses, are counted once at the top rather than on every stage;
+- automations drawn on the blueprint are marked the same way: new, removed or changed. Click one to see what changed and follow **See it** to its file;
+- stages that are the same but use something that changed are marked in violet ("uses a change"): their worker, the worker's own skills, its runner or the stage's prompt file. Hover the tag to see what changed, or click the stage and follow **See it** to the file. Shared skills, which every worker uses, are counted once at the top rather than on every stage;
 - a list of changes, grouped as Blueprint, Workers, Automations, Runners, Scorers, Webhooks, Skills, Benchmarks, Imports, Settings and Other files;
 - the changed lines of any file, with a few lines around them.
 
@@ -31,7 +32,7 @@ The goal is to find out what first-class OFS support could look like in a design
 
 **The left menu.** The factory's pages come first: **Overview**, **Blueprint**, and **Changes** while you compare. Under them, **What's inside** groups the files in sections that start closed: **Workers** (with each worker's color from the diagram, and its own skills under it), **Automations**, **Runners**, **Skills**, **More** (webhooks, scorers, benchmarks and imports) and **Source files** (`factory.yaml`, the README, stage prompts and anything else). Empty sections are hidden. A closed section shows how many errors and warnings are inside it, and opening a file opens its section. Type in **Filter by name** to see only the files whose name or path matches.
 
-**Overview.** Shows the factory's health, counts, the worker roster with each worker's model or harness, runner, stages and skills, plus automations and their triggers, runners, repositories, scorers and benchmarks.
+**Overview.** One page that tells you what the factory is and does: its health and counts, a link to the blueprint, then a card for everything in it, each with what it is for. Workers (model or harness, runner, stages, skills), skills (shared or owned by one worker), automations and what triggers them, webhooks, runners, repositories, scorers and benchmarks, imports (parts taken from another repository) and the source files. Every card opens its file.
 
 **Blueprint graph.** Each scope is drawn with a top-down layered layout:
 
@@ -39,6 +40,7 @@ The goal is to find out what first-class OFS support could look like in a design
 - revision loops are drawn dashed, in lanes on the left;
 - stages show their worker's color and whether they run *inline* in the scope worker's session or as a *child run* (SPEC §5.3);
 - chips mark human gates, sub-workflows (nested scopes), prompt files and shared (`extends`) stages;
+- automations are drawn as tags above what they start, joined to it by a dotted line: above **Start** when they hand the work to the foreman, or above a stage when they start the work there (`stage:` in the automation). Hover a tag to see what triggers it; click it to see its triggers and instructions in the side panel; double-click it to open its file. An automation that is turned off is drawn faded. Automations that hand work straight to another worker (`worker:`) skip the blueprint, so they are listed on the Overview but not drawn;
 - disconnected stages, such as ones entered only by an automation, are still drawn.
 
 Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back, take you up again.
@@ -86,7 +88,7 @@ Every edit, on the diagram or in the inspector, is a surgical text edit of `fact
 |---|---|
 | `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – layered layout and edge routing<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout. |
-| `OfsStudio.Tests` | 63 tests for the analyzer, effective settings, layout, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 64 tests for the analyzer, effective settings, layout, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 
