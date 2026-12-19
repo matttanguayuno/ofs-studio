@@ -24,12 +24,29 @@ public abstract class Resource
     /// <summary>Markdown body (prompt or rubric) for frontmatter files.</summary>
     public string? Body { get; }
 
-    /// <summary>Canonical identity (path-derived unless noted).</summary>
-    public string Name { get; protected init; }
+    /// <summary>Canonical identity (path-derived unless noted). Borrowed parts are named <c>@alias/name</c>.</summary>
+    public string Name { get; protected internal init; }
 
     public string Path => File.Path;
 
-    public string? Description => Root.Str("description");
+    /// <summary>The import alias a borrowed part comes from; null for the factory's own parts.</summary>
+    public string? BorrowedFrom => File.BorrowedFrom;
+
+    public bool IsBorrowed => File.IsBorrowed;
+
+    /// <summary>The shared part this one extends, once the shared source is loaded (SPEC §4.1).</summary>
+    public Resource? Base { get; internal set; }
+
+    /// <summary>The name without the <c>@alias/</c> of a borrowed part.</summary>
+    public string ShortName => IsBorrowed && Name.StartsWith('@') && Name.IndexOf('/') is var i and > 0 ? Name[(i + 1)..] : Name;
+
+    public string? Description => Root.Str("description") ?? Base?.Description;
+
+    /// <summary>
+    /// Inside a shared source, plain names refer to the same source; from the factory they are <c>alias/name</c>.
+    /// </summary>
+    protected string? Qualify(string? reference) =>
+        reference is not null && BorrowedFrom is { } alias && !reference.Contains('/') ? $"{alias}/{reference}" : reference;
 
     public int LineOf(YamlNode? node) => node is null || Yaml is null ? 1 : Yaml.LineOf(node);
 
@@ -71,16 +88,24 @@ public sealed class WorkerModel(FactoryFile file, ParsedYaml? yaml, string? body
         _ => null,
     };
 
-    /// <summary>Role after defaults (SPEC §5.2): omitted or null is custom unless inherited from a shared worker.</summary>
-    public string EffectiveRole => DeclaredRole ?? (Extends is not null && !Root.Has("workerRole") ? "inherited" : "custom");
+    /// <summary>The shared worker this one extends, once its source is loaded.</summary>
+    public WorkerModel? BaseWorker => Base as WorkerModel;
 
-    public bool IsForeman => DeclaredRole == "foreman";
+    /// <summary>
+    /// Role after defaults (SPEC §5.2): omitted or null is custom unless inherited from a shared worker, which is
+    /// "inherited" until the shared worker is loaded.
+    /// </summary>
+    public string EffectiveRole => DeclaredRole
+        ?? (Root.Has("workerRole") ? "custom" : BaseWorker?.EffectiveRole ?? (Extends is not null ? "inherited" : "custom"));
 
-    public string? Model => Root.Str("model");
+    public bool IsForeman => EffectiveRole == "foreman";
 
-    public YamlMappingNode? Harness => Root.Map("harness");
+    public string? Model => Root.Str("model") ?? (Root.Has("harness") ? null : BaseWorker?.Model);
 
-    public string? Runner => Root.Str("runner");
+    public YamlMappingNode? Harness => Root.Map("harness") ?? (Root.Has("model") ? null : BaseWorker?.Harness);
+
+    /// <summary>The runner it names, or the one its shared worker names (as <c>alias/name</c>).</summary>
+    public string? Runner => Qualify(Root.Str("runner")) ?? (Root.Has("runner") ? null : BaseWorker?.Runner);
 
     public IReadOnlyList<string>? SpawnableBy => Root.Has("spawnableBy") ? Root.StrList("spawnableBy") : null;
 
@@ -119,7 +144,7 @@ public sealed class AutomationModel : Resource
 
     public bool Enabled => Root.Bool("enabled") ?? true;
 
-    public string? Worker => Root.Str("worker");
+    public string? Worker => Qualify(Root.Str("worker"));
 
     public string? Stage => Root.Str("stage");
 
@@ -130,17 +155,19 @@ public sealed class AutomationModel : Resource
 
 public sealed class RunnerModel(FactoryFile file, ParsedYaml? yaml, string? body) : Resource(file, yaml, body)
 {
-    public string Os => Root.Get("platform").Str("os") ?? (Root.Has("extends") ? "inherited" : "linux");
+    private RunnerModel? BaseRunner => Base as RunnerModel;
 
-    public string? Arch => Root.Get("platform").Str("arch");
+    public string Os => Root.Get("platform").Str("os") ?? BaseRunner?.Os ?? (Root.Has("extends") ? "inherited" : "linux");
 
-    public string? Image => Root.Get("platform").Get("linux").Str("dockerImage");
+    public string? Arch => Root.Get("platform").Str("arch") ?? BaseRunner?.Arch;
+
+    public string? Image => Root.Get("platform").Get("linux").Str("dockerImage") ?? BaseRunner?.Image;
 
     public string? Shape => Root.Get("instanceShape") is YamlMappingNode m
         ? string.Join(" · ", new[] { m.Str("vcpus") is { } c ? $"{c} vCPU" : null, m.Str("memoryGb") is { } g ? $"{g} GB" : null }.Where(x => x is not null))
-        : null;
+        : BaseRunner?.Shape;
 
-    public IReadOnlyList<string> SetupCommands => Root.StrList("setupCommands");
+    public IReadOnlyList<string> SetupCommands => Root.Has("setupCommands") ? Root.StrList("setupCommands") : BaseRunner?.SetupCommands ?? [];
 }
 
 public sealed class WebhookModel(FactoryFile file, ParsedYaml? yaml, string? body) : Resource(file, yaml, body)
@@ -163,7 +190,7 @@ public sealed class ScorerModel : Resource
     /// <summary>Stable filesystem slug; <see cref="Resource.Name"/> holds the display identity (SPEC §2).</summary>
     public string Slug { get; }
 
-    public IReadOnlyList<string> Workers => Root.StrList("workers");
+    public IReadOnlyList<string> Workers => Root.StrList("workers").Select(w => Qualify(w)!).ToList();
 
     public IReadOnlyList<string> Stages => Root.StrList("stages");
 

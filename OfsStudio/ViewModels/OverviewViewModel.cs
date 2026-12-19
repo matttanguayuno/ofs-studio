@@ -1,5 +1,6 @@
 using Ofs.Core.Graph;
 using Ofs.Core.Model;
+using Ofs.Core.Sharing;
 using Ofs.Core.Workspace;
 using OfsStudio.Services;
 
@@ -10,6 +11,23 @@ public sealed record AlsoEntry(string Title, string? Detail, string Path);
 
 /// <summary>A repository the factory works on, with its web page when the code forge is known.</summary>
 public sealed record RepoLink(string Slug, string? Url, bool Deferred);
+
+/// <summary>Where a source of borrowed parts stands: read, being read, or not readable.</summary>
+public enum BorrowState
+{
+    Loaded,
+    Loading,
+    Failed,
+}
+
+/// <summary>A source the factory borrows parts from, for the Overview's "Borrows from" row.</summary>
+/// <param name="Alias">The import's name (imports/alias.yaml).</param>
+/// <param name="Title">The source's display name, or where it is when it could not be read.</param>
+/// <param name="Detail">What is borrowed ("7 parts"), or why it could not be read.</param>
+/// <param name="Tooltip">The parts by kind, or the full problem.</param>
+/// <param name="Url">The source on GitHub.</param>
+/// <param name="ImportPath">The import file.</param>
+public sealed record BorrowLink(string Alias, string Title, string Detail, string Tooltip, string? Url, string ImportPath, BorrowState State);
 
 /// <summary>
 /// A pill in the Overview's "Also in this factory" row: the blueprint, or a kind of part the map does not draw, with
@@ -50,6 +68,12 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
     /// <summary>The repositories the factory works on, shown under its description.</summary>
     public IReadOnlyList<RepoLink> Repositories { get; private set; } = [];
 
+    /// <summary>The shared sources the factory borrows parts from, shown under the repositories.</summary>
+    public IReadOnlyList<BorrowLink> Borrowed { get; private set; } = [];
+
+    /// <summary>Reads the borrowed parts again after a failure.</summary>
+    public IRelayCommand ReloadSharedCommand => host.ReloadSharedCommand;
+
     /// <summary>The blueprint, then skills, webhooks, integrations, imports and source files.</summary>
     public IReadOnlyList<AlsoItem> Also { get; private set; } = [];
 
@@ -70,6 +94,7 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
         Map = model is null ? null : FactoryMap.Build(model);
         Also = model is null ? [] : BuildAlso(model);
         Repositories = model is null ? [] : model.Repositories.Select(r => new RepoLink(r.Slug, r.WebUrl(model.CodeForges), r.Deferred)).ToList();
+        Borrowed = model is null ? [] : BuildBorrowed(model, host.IsSharedLoading);
         if (model is not null && analysis is not null)
         {
             Name = model.Name;
@@ -87,6 +112,48 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
         OnPropertyChanged(nameof(Map));
         OnPropertyChanged(nameof(Also));
         OnPropertyChanged(nameof(Repositories));
+        OnPropertyChanged(nameof(Borrowed));
+    }
+
+    private static List<BorrowLink> BuildBorrowed(FactoryModel model, bool loading)
+    {
+        var links = new List<BorrowLink>();
+        foreach (var spec in SharedParts.ReadImports(model.Workspace))
+        {
+            var importPath = model.Imports.GetValueOrDefault(spec.Alias)?.Path ?? $"imports/{spec.Alias}.yaml";
+            var problem = model.Workspace.Shared?.Problems.GetValueOrDefault(spec.Alias);
+            if (model.Shared.TryGetValue(spec.Alias, out var shared))
+            {
+                var kinds = new List<string>();
+                void Count(int n, string word)
+                {
+                    if (n > 0) kinds.Add(Plural(n, word));
+                }
+
+                Count(shared.Blueprints.Count, "blueprint");
+                Count(shared.Workers.Count, "worker");
+                Count(shared.Runners.Count, "runner");
+                Count(shared.Scorers.Count, "scorer");
+                Count(shared.Automations.Count, "automation");
+                Count(shared.Skills.Count, "skill");
+                var total = shared.Blueprints.Count + shared.Workers.Count + shared.Runners.Count + shared.Scorers.Count
+                    + shared.Automations.Count + shared.Skills.Count;
+                links.Add(new BorrowLink(spec.Alias, shared.Title, Plural(total, "part"),
+                    $"{spec.SourceLabel}\n{(kinds.Count == 0 ? "Nothing selected yet" : string.Join(", ", kinds))}",
+                    shared.Source.HomeUrl, importPath, BorrowState.Loaded));
+            }
+            else if (loading && problem is null)
+            {
+                links.Add(new BorrowLink(spec.Alias, spec.Slug, "reading…", $"Reading the parts from {spec.SourceLabel}", null, importPath, BorrowState.Loading));
+            }
+            else if (problem is not null)
+            {
+                links.Add(new BorrowLink(spec.Alias, spec.Slug, "could not be read", problem,
+                    spec.IsGitHub ? $"https://github.com/{spec.Slug}" : null, importPath, BorrowState.Failed));
+            }
+        }
+
+        return links;
     }
 
     private static List<AlsoItem> BuildAlso(FactoryModel model)
@@ -95,7 +162,8 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
         var bp = model.Blueprint;
         var stageCount = bp?.AllStages().Count() ?? 0;
         var blueprint = bp is null ? "No blueprint: the foreman routes the work"
-            : bp.Root.Extends is { } ext ? $"Blueprint from {ext}"
+            : bp.Root.IsOpaque ? $"Blueprint from {bp.Root.Extends}"
+            : bp.Root.IsBorrowed ? $"Blueprint · {Plural(stageCount, "stage")}, from {bp.Root.Extends}"
             : $"Blueprint · {Plural(stageCount, "stage")}";
         items.Add(new AlsoItem(blueprint, Glyphs.Blueprint, [], IsBlueprint: true));
 

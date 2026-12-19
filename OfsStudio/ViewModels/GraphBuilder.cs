@@ -23,7 +23,7 @@ public static class GraphBuilder
     {
         var entries = automations?.ToDictionary(a => a.Id, StringComparer.Ordinal) ?? [];
         var layout = BlueprintLayout.Compute(scope, entries: entries.Values.Select(a => new LayoutEntry(a.Id, a.Stage)).ToList());
-        var editable = comparison is null;
+        var editable = comparison is null && !scope.IsBorrowed;
         var nodes = new Dictionary<string, StageNodeViewModel>(StringComparer.Ordinal);
         foreach (var n in layout.Nodes)
         {
@@ -63,6 +63,8 @@ public static class GraphBuilder
 
             var st = n.Stage!;
             var chips = new List<ChipViewModel>();
+            if (ChangedHere(st) is { } changed)
+                chips.Add(new ChipViewModel(ChipKind.Changed, Glyphs.Edit, "Changed here", changed));
             foreach (var g in st.Gates)
             {
                 chips.Add(new ChipViewModel(ChipKind.Gate, Glyphs.Gate, $"Gate · {BlueprintStage.Humanize(g.Name)}",
@@ -70,14 +72,17 @@ public static class GraphBuilder
             }
 
             if (st.Kind == StageKind.Scope && st.Nested is not null)
-                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"Sub-workflow · {st.Nested.Stages.Count} stages", "Double-click to see the stages inside"));
-            if (st.Kind == StageKind.Imported)
+                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"{st.Nested.Stages.Count} stages inside", "A sub-workflow. Double-click to see the stages inside."));
+            if (st.Kind == StageKind.Imported && st.Nested is { } borrowed)
+                chips.Add(new ChipViewModel(ChipKind.Shared, Glyphs.Import, $"Borrowed · {borrowed.Stages.Count} stages",
+                    $"These stages come from {st.Extends}.\nDouble-click to see them."));
+            else if (st.Kind == StageKind.Imported)
                 chips.Add(new ChipViewModel(ChipKind.Shared, Glyphs.Import, $"extends {st.Extends}"));
             if (st.PromptFile is { } pf)
                 chips.Add(new ChipViewModel(ChipKind.File, Glyphs.Document, pf));
 
             var errors = diagnostics?.Count(d => d.Severity == Severity.Error && DiagnosticMatch.Stage(d, st.Name)) ?? 0;
-            var worker = st.Kind == StageKind.Imported ? null : st.Worker;
+            var worker = st.Kind == StageKind.Imported ? st.Nested?.Worker : st.Worker;
             nodes[n.Id] = new StageNodeViewModel
             {
                 Id = n.Id,
@@ -89,10 +94,10 @@ public static class GraphBuilder
                 WorkerText = worker,
                 WorkerBrush = palette.BrushFor(worker),
                 WorkerTint = palette.TintFor(worker),
-                ModeText = st.Kind != StageKind.Leaf ? (st.Kind == StageKind.Scope ? "leads sub-workflow" : null) : st.RunsInline ? "inline" : "child run",
+                ModeText = st.Kind != StageKind.Leaf ? (st.Nested is not null ? "leads sub-workflow" : null) : st.RunsInline ? "inline" : "child run",
                 Chips = chips,
                 ErrorCount = errors,
-                OpenScopeCommand = st.Kind == StageKind.Scope ? openScope : null,
+                OpenScopeCommand = st.Nested is not null ? openScope : null,
                 IsEditable = editable,
                 Diff = comparison is null ? DiffMark.None : Mark(comparison.StageState(st.Name), comparison.Related(st.Name)),
                 DiffNote = comparison is null ? null : RelatedNote(comparison.StageState(st.Name), comparison.Related(st.Name)),
@@ -147,6 +152,15 @@ public static class GraphBuilder
         }
 
         return new BlueprintGraph { Layout = layout, Nodes = nodes, Labels = labels, EdgeDiffs = edgeDiffs };
+    }
+
+    /// <summary>What this factory changed on a borrowed stage, one line each, or null when nothing.</summary>
+    internal static string? ChangedHere(BlueprintStage st)
+    {
+        var lines = new List<string>();
+        if (st.SharedWorker is { } shared) lines.Add($"Done by {st.Worker}, this factory's worker based on {shared}");
+        lines.AddRange(st.Changes);
+        return lines.Count == 0 ? null : "Changed in this factory:\n" + string.Join("\n", lines);
     }
 
     private static DiffMark StageMark(StageChange? change) => change switch

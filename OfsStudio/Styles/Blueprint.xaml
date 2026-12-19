@@ -39,6 +39,24 @@
           <TextBlock MaxWidth="150" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelSmall}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
       </Border>
+      <Border Padding="7,2,8,2"
+              Background="{ThemeResource SharedTintBrush}"
+              CornerRadius="9"
+              Visibility="{Binding IsShared, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <FontIcon FontSize="11" Foreground="{ThemeResource SharedBrush}" Glyph="{Binding Glyph}" />
+          <TextBlock MaxWidth="190" Foreground="{ThemeResource SharedBrush}" Style="{StaticResource LabelSmall}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Border>
+      <Border Padding="7,2,8,2"
+              Background="{ThemeResource SharedBrush}"
+              CornerRadius="9"
+              Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <FontIcon FontSize="11" Foreground="{ThemeResource SurfaceBrush}" Glyph="{Binding Glyph}" />
+          <TextBlock Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="{Binding Text}" />
+        </StackPanel>
+      </Border>
       <ToolTipService.ToolTip>
         <ToolTip Content="{Binding Tooltip}" />
       </ToolTipService.ToolTip>

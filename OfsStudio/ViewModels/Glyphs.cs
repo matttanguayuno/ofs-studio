@@ -30,4 +30,5 @@ public static class Glyphs
     public const string Branch = "\uF003";
     public const string Cloud = "\uE753";
     public const string External = "\uE8A7";
+    public const string Edit = "\uE70F";
 }

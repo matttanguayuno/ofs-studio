@@ -42,6 +42,23 @@ public sealed class BlueprintScope
 
     public string? Extends { get; internal set; }
 
+    /// <summary>The file the scope is written in: factory.yaml, or a borrowed blueprint (<c>@alias/blueprints/…</c>).</summary>
+    public string File { get; internal set; } = "factory.yaml";
+
+    /// <summary>The import alias of a scope that comes from a shared blueprint; null for the factory's own.</summary>
+    public string? BorrowedFrom { get; internal set; }
+
+    public bool IsBorrowed => BorrowedFrom is not null;
+
+    /// <summary>The scope's <see cref="Extends"/> was resolved and its shared graph read in.</summary>
+    public bool IsExpanded { get; internal set; }
+
+    /// <summary>The scope extends a shared blueprint that could not be read, so its stages are unknown.</summary>
+    public bool IsOpaque => Extends is not null && !IsExpanded;
+
+    /// <summary>The parsed file the scope was read from.</summary>
+    internal ParsedYaml? Yaml { get; set; }
+
     public List<BlueprintEdge> StartEdges { get; } = [];
 
     public int StartLine { get; internal set; }
@@ -93,6 +110,29 @@ public sealed class BlueprintStage
 
     public int Line { get; internal set; }
 
+    /// <summary>The file the stage is written in (its scope's).</summary>
+    public string File => Scope.File;
+
+    /// <summary>The import alias of a stage that comes from a shared blueprint; null for the factory's own.</summary>
+    public string? BorrowedFrom => Scope.BorrowedFrom;
+
+    public bool IsBorrowed => Scope.IsBorrowed;
+
+    /// <summary>What the factory changed on a borrowed stage: who does it, filled-in settings, gate changes.</summary>
+    public List<string> Changes { get; } = [];
+
+    /// <summary>The shared worker named in the borrowed blueprint, when the factory swapped in its own.</summary>
+    public string? SharedWorker { get; internal set; }
+
+    /// <summary>For an imported scope stage whose graph was read in: <c>alias/blueprint</c>.</summary>
+    public string? ImportKey { get; internal set; }
+
+    /// <summary>The stage's mapping in its file.</summary>
+    internal YamlMappingNode? Node { get; set; }
+
+    /// <summary>Its shared graph could not be read; do not try again in the same analysis.</summary>
+    internal bool ExpandFailed { get; set; }
+
     public List<BlueprintGate> Gates { get; } = [];
 
     public List<BlueprintEdge> Edges { get; } = [];
@@ -139,6 +179,14 @@ public sealed class BlueprintModel
 
     public IEnumerable<BlueprintStage> AllStages() => AllScopes().SelectMany(s => s.Stages);
 
+    /// <summary>
+    /// Part of the flow comes from a shared blueprint that could not be read, so stage names cannot all be checked.
+    /// </summary>
+    public bool IsOpaque => AllScopes().Any(s => s.IsOpaque) || AllStages().Any(s => s.Kind == StageKind.Imported && s.Nested is null);
+
+    /// <summary>Some of the flow comes from a shared blueprint.</summary>
+    public bool HasBorrowed => AllScopes().Any(s => s.IsBorrowed);
+
     public BlueprintStage? FindStage(string name) => AllStages().FirstOrDefault(s => s.Name == name);
 
     public static BlueprintModel? Read(ParsedYaml yaml)
@@ -149,8 +197,20 @@ public sealed class BlueprintModel
         return new BlueprintModel(root);
     }
 
+    /// <summary>Reads the graph of a shared blueprint into <paramref name="scope"/>, marking it and its nested scopes as borrowed.</summary>
+    internal static void ReadBorrowed(ParsedYaml yaml, YamlMappingNode node, BlueprintScope scope, string file, string alias)
+    {
+        scope.File = file;
+        scope.BorrowedFrom = alias;
+        var extends = scope.Extends;
+        ReadScope(yaml, node, scope);
+        scope.Extends = extends;
+        scope.IsExpanded = true;
+    }
+
     private static void ReadScope(ParsedYaml yaml, YamlMappingNode node, BlueprintScope scope)
     {
+        scope.Yaml = yaml;
         scope.Worker = node.Str("worker");
         scope.Extends = ExtendsText(node.Get("extends"));
         if (node.Get("start") is YamlMappingNode start)
@@ -166,6 +226,7 @@ public sealed class BlueprintModel
             scope.Stages.Add(stage);
             if (value is not YamlMappingNode s) continue;
 
+            stage.Node = s;
             stage.DisplayName = s.Str("displayName");
             stage.Description = s.Str("description");
             stage.Worker = s.Str("worker");
@@ -197,7 +258,7 @@ public sealed class BlueprintModel
             else if (s.Has("stages") || s.Has("start"))
             {
                 stage.Kind = StageKind.Scope;
-                stage.Nested = new BlueprintScope(stage, scope, path);
+                stage.Nested = new BlueprintScope(stage, scope, path) { File = scope.File, BorrowedFrom = scope.BorrowedFrom };
                 ReadScope(yaml, s, stage.Nested);
             }
         }

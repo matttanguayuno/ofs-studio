@@ -77,10 +77,9 @@ public static class SpecRules
     private static void CheckWorkers(FactoryModel m, List<Diagnostic> d)
     {
         // Workers can come from shared components: an extended blueprint (warp/core supplies its foreman and workers),
-        // shared workers, or imports (SPEC §5.2: "after resolving any shared components").
-        var hasShared = m.Extends.Count > 0
-            || m.Blueprint?.AllScopes().Any(s => s.Extends is not null || s.Stages.Any(st => st.Extends is not null)) == true
-            || m.Workers.Values.Any(w => w.Extends is not null) || m.Imports.Values.Any(i => i.Root.Has("workers") || i.Root.Has("bundles"));
+        // shared workers, or imports (SPEC §5.2: "after resolving any shared components"). Borrowed parts OFS Studio
+        // has read count like local ones; when some could not be read, the foreman may be among them.
+        var hasShared = m.HasUnresolvedShared;
         var foremen = m.Foremen.ToList();
         if (m.Workers.Count == 0 && !hasShared)
         {
@@ -99,9 +98,9 @@ public static class SpecRules
                 d.Add(new(Severity.Error, "foreman", $"Only one worker may be the foreman; found {foremen.Count} ({string.Join(", ", foremen.Select(x => x.Name))}).", f.Path, f.LineOfKey("workerRole")));
         }
 
-        foreach (var w in m.Workers.Values)
+        foreach (var w in m.Workers.Values.Where(w => !w.IsBorrowed))
         {
-            if (w.Runner is { } r && !m.RunnerExists(r))
+            if (w.Root.Str("runner") is { } r && !m.RunnerExists(r))
                 d.Add(new(Severity.Error, "runner-missing", $"runner '{r}' does not match runners/{r}.yaml or an imported runner (SPEC §5.2).", w.Path, w.LineOfKey("runner")));
 
             if (w.SpawnableBy is { } sb)
@@ -137,19 +136,21 @@ public static class SpecRules
         if (bp is null) return;
         var root = bp.Root;
 
-        if (root.Extends is not null)
+        if (root.IsOpaque)
         {
             d.Add(new(Severity.Info, "blueprint-shared", $"The blueprint extends '{root.Extends}'. Shared components are resolved by the runtime; the imported graph is not shown.", FactoryPath, Line(m, m.Root.Get("blueprint"))));
         }
         else if (root.Worker is { } rw)
         {
-            var foreman = m.Foreman;
-            if (m.Workers.TryGetValue(rw, out var w) && !w.IsForeman)
-                d.Add(new(Severity.Error, "blueprint-root", $"The root scope's worker '{rw}' must be the Factory's foreman (SPEC §5.3).", FactoryPath, Line(m, m.Root.Get("blueprint").Get("worker"))));
-            else if (!m.WorkerExists(rw))
-                d.Add(new(Severity.Error, "worker-missing", $"Blueprint worker '{rw}' is not a worker in workers/.", FactoryPath, Line(m, m.Root.Get("blueprint").Get("worker"))));
-            else if (foreman is not null && rw != foreman.Name && !m.IsSharedReference(rw))
-                d.Add(new(Severity.Error, "blueprint-root", $"The root scope's worker must be the foreman '{foreman.Name}'.", FactoryPath, Line(m, m.Root.Get("blueprint").Get("worker"))));
+            var bpNode = m.Root.Get("blueprint");
+            var line = Line(m, bpNode.Get("staffing").Get("foreman") ?? bpNode.Get("worker") ?? bpNode);
+            var w = m.FindWorker(rw);
+            if (w is not null && !w.IsForeman)
+                d.Add(new(Severity.Error, "blueprint-root", $"The root scope's worker '{rw}' must be the Factory's foreman (SPEC §5.3).", FactoryPath, line));
+            else if (w is null && !m.IsUncheckedSharedReference(rw))
+                d.Add(new(Severity.Error, "worker-missing", $"Blueprint worker '{rw}' is not a worker in workers/ or an imported worker.", FactoryPath, line));
+            else if (w is null && m.Foreman is { } foreman && !m.IsSharedReference(rw))
+                d.Add(new(Severity.Error, "blueprint-root", $"The root scope's worker must be the foreman '{foreman.Name}'.", FactoryPath, line));
         }
 
         // Globally unique stage names (SPEC §5.3).
@@ -157,16 +158,18 @@ public static class SpecRules
         foreach (var st in bp.AllStages())
         {
             if (seen.TryGetValue(st.Name, out var first) && first != st)
-                d.Add(new(Severity.Error, "stage-duplicate", $"Stage name '{st.Name}' is already used in scope '{first.Scope.Title}'. Stage names must be unique across the whole blueprint.", FactoryPath, st.Line));
+                d.Add(new(Severity.Error, "stage-duplicate", $"Stage name '{st.Name}' is already used in scope '{first.Scope.Title}'" +
+                    (st.IsBorrowed || first.IsBorrowed ? " (including the stages borrowed from shared flows)" : "") +
+                    ". Stage names must be unique across the whole blueprint.", st.File, st.Line));
             else
                 seen[st.Name] = st;
             if (s_reserved.Contains(st.Name))
-                d.Add(new(Severity.Error, "stage-reserved", $"'{st.Name}' is a reserved name and cannot be used for a stage.", FactoryPath, st.Line));
+                d.Add(new(Severity.Error, "stage-reserved", $"'{st.Name}' is a reserved name and cannot be used for a stage.", st.File, st.Line));
         }
 
         foreach (var scope in bp.AllScopes())
         {
-            if (scope.Extends is not null && scope.Owner is null) continue;
+            if (scope.IsOpaque) continue;
             CheckScope(m, scope, d);
         }
 
@@ -178,28 +181,28 @@ public static class SpecRules
             foreach (var st in scope.Stages.Where(s => s.Kind == StageKind.Scope && s.Nested?.Worker is not null))
             {
                 if (chain.Contains(st.Nested!.Worker))
-                    d.Add(new(Severity.Error, "containment-cycle", $"Scope '{st.Name}' is staffed by '{st.Nested.Worker}', which already drives an enclosing scope. Worker containment must be acyclic.", FactoryPath, st.Line));
+                    d.Add(new(Severity.Error, "containment-cycle", $"Scope '{st.Name}' is staffed by '{st.Nested.Worker}', which already drives an enclosing scope. Worker containment must be acyclic.", st.File, st.Line));
             }
 
             foreach (var st in scope.Stages.Where(s => s.Worker == rootWorker && rootWorker is not null))
-                d.Add(new(Severity.Error, "foreman-nested", $"Stage '{st.Name}' staffs the root foreman inside nested scope '{scope.Title}'; the foreman must not be staffed in a nested scope.", FactoryPath, st.Line));
+                d.Add(new(Severity.Error, "foreman-nested", $"Stage '{st.Name}' staffs the root foreman inside nested scope '{scope.Title}'; the foreman must not be staffed in a nested scope.", st.File, st.Line));
             if (scope.Worker == rootWorker && rootWorker is not null)
-                d.Add(new(Severity.Error, "foreman-nested", $"Nested scope '{scope.Title}' is driven by the root foreman; use another worker for nested scopes.", FactoryPath, scope.Owner!.Line));
+                d.Add(new(Severity.Error, "foreman-nested", $"Nested scope '{scope.Title}' is driven by the root foreman; use another worker for nested scopes.", scope.Owner!.File, scope.Owner!.Line));
         }
     }
 
     private static void CheckScope(FactoryModel m, BlueprintScope scope, List<Diagnostic> d)
     {
         var where = scope.Owner is null ? "the root scope" : $"scope '{scope.Owner.Name}'";
-        if (scope.Owner is not null && scope.Owner.Kind == StageKind.Imported) return;
+        var file = scope.File;
         var startLine = scope.StartLine == 0 ? scope.Owner?.Line ?? 1 : scope.StartLine;
 
         foreach (var e in scope.StartEdges)
         {
             if (e.Target == "end")
-                d.Add(new(Severity.Error, "start-end", $"start.to in {where} cannot target 'end' (SPEC §5.3).", FactoryPath, e.Line));
+                d.Add(new(Severity.Error, "start-end", $"start.to in {where} cannot target 'end' (SPEC §5.3).", file, e.Line));
             else if (scope.Find(e.Target) is null)
-                d.Add(new(Severity.Error, "edge-target", $"start.to targets '{e.Target}', which is not a stage of {where}.", FactoryPath, e.Line));
+                d.Add(new(Severity.Error, "edge-target", $"start.to targets '{e.Target}', which is not a stage of {where}.", file, e.Line));
         }
 
         foreach (var st in scope.Stages)
@@ -207,11 +210,11 @@ public static class SpecRules
             if (st.Kind == StageKind.Leaf || st.Kind == StageKind.Scope)
             {
                 if (st.Worker is { } w && !m.WorkerExists(w))
-                    d.Add(new(Severity.Error, "worker-missing", $"Stage '{st.Name}' is staffed by '{w}', which is not a worker in workers/ or an imported worker.", FactoryPath, st.Line));
+                    d.Add(new(Severity.Error, "worker-missing", $"Stage '{st.Name}' is staffed by '{w}', which is not a worker in workers/ or an imported worker.", file, st.Line));
             }
 
-            if (st.PromptFile is { } pf && !m.Workspace.Contains(pf))
-                d.Add(new(Severity.Error, "prompt-file", $"Stage '{st.Name}' prompt file '{pf}' does not exist in the Factory tree.", FactoryPath, st.Line));
+            if (st.PromptFile is { } pf && !(st.BorrowedFrom is { } alias ? m.Workspace.Shared?.File(alias, pf) is not null : m.Workspace.Contains(pf)))
+                d.Add(new(Severity.Error, "prompt-file", $"Stage '{st.Name}' prompt file '{pf}' does not exist in the Factory tree.", file, st.Line));
 
             foreach (var e in st.Edges)
             {
@@ -220,7 +223,7 @@ public static class SpecRules
                     var elsewhere = m.Blueprint!.FindStage(e.Target) is { } other
                         ? $" '{e.Target}' is in scope '{other.Scope.Title}'; edges can only target sibling stages or 'end'."
                         : "";
-                    d.Add(new(Severity.Error, "edge-target", $"Stage '{st.Name}' transitions to '{e.Target}', which is not a sibling stage or 'end'.{elsewhere}", FactoryPath, e.Line));
+                    d.Add(new(Severity.Error, "edge-target", $"Stage '{st.Name}' transitions to '{e.Target}', which is not a sibling stage or 'end'.{elsewhere}", file, e.Line));
                 }
             }
 
@@ -237,7 +240,7 @@ public static class SpecRules
         // Reachability: end must be reachable from start; disconnected stages are allowed (entered directly).
         var reachable = Reach(scope);
         if (scope.Stages.Count > 0 && !reachable.Contains("end"))
-            d.Add(new(Severity.Error, "end-unreachable", $"'end' is not reachable from start in {where} (SPEC §5.3).", FactoryPath, startLine));
+            d.Add(new(Severity.Error, "end-unreachable", $"'end' is not reachable from start in {where} (SPEC §5.3).", file, startLine));
 
         foreach (var st in scope.Stages.Where(s => !reachable.Contains(s.Name)))
         {
@@ -246,7 +249,7 @@ public static class SpecRules
                 entered
                     ? $"Stage '{st.Name}' is not reachable from start; it is entered directly by an automation or benchmark."
                     : $"Stage '{st.Name}' is not reachable from start. Disconnected stages can only be entered by stage-targeted automations or benchmarks.",
-                FactoryPath, st.Line));
+                file, st.Line));
         }
     }
 
@@ -273,12 +276,12 @@ public static class SpecRules
     {
         foreach (var a in m.Automations)
         {
-            if (a.Root is null) continue;
+            if (a.Root is null || a.IsBorrowed) continue;
             if (a.Stage is { } stage)
             {
                 if (m.Blueprint is null)
                     d.Add(new(Severity.Error, "automation-stage", $"Automation targets stage '{stage}', but factory.yaml has no blueprint (SPEC §5.4).", a.Path, a.LineOfKey("stage")));
-                else if (m.Blueprint.Root.Extends is null && m.Blueprint.FindStage(stage) is null)
+                else if (!m.Blueprint.IsOpaque && m.Blueprint.FindStage(stage) is null)
                     d.Add(new(Severity.Error, "automation-stage", $"Automation targets stage '{stage}', which is not a stage of the blueprint.", a.Path, a.LineOfKey("stage")));
 
                 foreach (var k in s_perRunOverrides.Where(k => a.Root.Has(k)))
@@ -318,13 +321,13 @@ public static class SpecRules
 
         foreach (var s in m.Scorers)
         {
-            if (s.Root is null) continue;
+            if (s.Root is null || s.IsBorrowed) continue;
             foreach (var w in s.Workers.Where(w => !m.WorkerExists(w)))
                 d.Add(new(Severity.Error, "worker-missing", $"Scorer targets worker '{w}', which is not a worker in workers/.", s.Path, s.LineOfKey("workers")));
 
             if (s.Stages.Count > 0 && m.Blueprint is null)
                 d.Add(new(Severity.Error, "scorer-stage", "Scorer targets stages, but factory.yaml has no blueprint (SPEC §5.7).", s.Path, s.LineOfKey("stages")));
-            else if (m.Blueprint is { Root.Extends: null })
+            else if (m.Blueprint is { IsOpaque: false })
             {
                 foreach (var st in s.Stages.Where(st => m.Blueprint.FindStage(st) is null))
                     d.Add(new(Severity.Error, "scorer-stage", $"Scorer targets stage '{st}', which is not a stage of the blueprint.", s.Path, s.LineOfKey("stages")));
@@ -363,7 +366,7 @@ public static class SpecRules
             {
                 if (m.Blueprint is null)
                     d.Add(new(Severity.Error, "benchmark-stage", "Suite targets a stage, but factory.yaml has no blueprint (SPEC §5.8).", b.Path, b.LineOfKey("stage")));
-                else if (m.Blueprint.Root.Extends is null && m.Blueprint.FindStage(st) is null)
+                else if (!m.Blueprint.IsOpaque && m.Blueprint.FindStage(st) is null)
                     d.Add(new(Severity.Error, "benchmark-stage", $"Suite targets stage '{st}', which is not a stage of the blueprint.", b.Path, b.LineOfKey("stage")));
             }
 
@@ -413,7 +416,7 @@ public static class SpecRules
     {
         foreach (var s in m.Skills.Concat(m.Workers.Values.SelectMany(w => w.Skills)))
         {
-            if (s.Root is null) continue;
+            if (s.Root is null || s.IsBorrowed) continue;
             if (s.Root.Str("name") is null || s.Root.Str("description") is null)
                 d.Add(new(Severity.Warning, "skill-frontmatter", "SKILL.md frontmatter should declare 'name' and 'description' (Agent Skills convention).", s.Path, 1));
             else if (s.Root.Str("name") != s.Folder)

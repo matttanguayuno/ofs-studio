@@ -261,6 +261,15 @@ public sealed partial class MainViewModel
             var tree = await origin.Source.GetTreeAsync(sha);
             var exists = tree.FactoryRoots.Contains(origin.Root);
             var baseWs = exists ? await origin.Source.LoadAsync(tree, origin.Root) : new FactoryWorkspace(baseRef);
+
+            // Both sides need their borrowed parts, or every borrowed stage would look new.
+            if (Ofs.Core.Sharing.SharedParts.HasImports(baseWs))
+            {
+                baseWs.Shared = ws.Shared is { } current && current.Signature == Ofs.Core.Sharing.SharedParts.SignatureOf(baseWs)
+                    ? current
+                    : await LoadSharedFor(baseWs);
+            }
+
             if (Workspace != ws || Analysis is null) return;
 
             var head = origin.RefLabel;

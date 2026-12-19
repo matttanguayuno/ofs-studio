@@ -378,7 +378,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
 
     public void OpenFile(string path, int line = 0)
     {
-        var file = Workspace?.Get(path);
+        // A borrowed file (@alias/path) opens read-only.
+        var file = Workspace?.Find(path);
         if (file is null)
         {
             ShowMessage($"'{path}' is not part of this factory.", true);
@@ -489,6 +490,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     {
         _reanalyzeTimer.Stop();
         if (Workspace is not { } ws) return;
+        EnsureSharedParts(ws);
         Analysis = FactoryAnalyzer.Analyze(ws);
         Palette.Reset(Analysis.Model);
 

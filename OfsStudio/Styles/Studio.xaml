@@ -26,6 +26,8 @@
       <SolidColorBrush x:Key="EdgeHighlightBrush" Color="#2E5BDA" />
       <SolidColorBrush x:Key="GateBrush" Color="#9A6700" />
       <SolidColorBrush x:Key="GateTintBrush" Color="#FFF3D1" />
+      <SolidColorBrush x:Key="SharedBrush" Color="#6E56CF" />
+      <SolidColorBrush x:Key="SharedTintBrush" Color="#EEEAFB" />
       <SolidColorBrush x:Key="WarningBrush" Color="#9A6700" />
       <SolidColorBrush x:Key="SuccessBrush" Color="#14866D" />
       <SolidColorBrush x:Key="SuccessTintBrush" Color="#DDF3EA" />
@@ -70,6 +72,8 @@
       <SolidColorBrush x:Key="EdgeHighlightBrush" Color="#A9BEFF" />
       <SolidColorBrush x:Key="GateBrush" Color="#F2C14E" />
       <SolidColorBrush x:Key="GateTintBrush" Color="#3A3017" />
+      <SolidColorBrush x:Key="SharedBrush" Color="#B4A3FF" />
+      <SolidColorBrush x:Key="SharedTintBrush" Color="#26203F" />
       <SolidColorBrush x:Key="WarningBrush" Color="#F2C14E" />
       <SolidColorBrush x:Key="SuccessBrush" Color="#5FD3B0" />
       <SolidColorBrush x:Key="SuccessTintBrush" Color="#16342A" />
@@ -113,6 +117,8 @@
       <SolidColorBrush x:Key="EdgeHighlightBrush" Color="#2E5BDA" />
       <SolidColorBrush x:Key="GateBrush" Color="#9A6700" />
       <SolidColorBrush x:Key="GateTintBrush" Color="#FFF3D1" />
+      <SolidColorBrush x:Key="SharedBrush" Color="#6E56CF" />
+      <SolidColorBrush x:Key="SharedTintBrush" Color="#EEEAFB" />
       <SolidColorBrush x:Key="WarningBrush" Color="#9A6700" />
       <SolidColorBrush x:Key="SuccessBrush" Color="#14866D" />
       <SolidColorBrush x:Key="SuccessTintBrush" Color="#DDF3EA" />

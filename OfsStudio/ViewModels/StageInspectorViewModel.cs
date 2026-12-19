@@ -68,7 +68,26 @@ public sealed partial class StageInspectorViewModel : ObservableObject
 
     public bool IsLeaf => IsStage && Stage?.Kind == StageKind.Leaf;
 
-    public bool IsNestedScope => IsStage && Stage?.Kind == StageKind.Scope;
+    public bool IsNestedScope => IsStage && Stage?.Nested is not null;
+
+    /// <summary>The level shown comes from a shared blueprint, so it is read-only here.</summary>
+    public bool IsBorrowed => Mode is InspectorMode.Scope or InspectorMode.Start or InspectorMode.Stage && Scope?.IsBorrowed == true;
+
+    public bool IsEditable => !IsBorrowed;
+
+    /// <summary>What to do next in the workflow view: edit, or (for borrowed stages) just look.</summary>
+    public string ScopeHint => IsBorrowed
+        ? "Select a stage on the canvas to see what it does."
+        : "Select a stage on the canvas to edit it, or the Start node to change where work enters this workflow.";
+
+    /// <summary>"Comes from uno/app-factory in Uno Platform factory components…"</summary>
+    [ObservableProperty]
+    private string _borrowedText = "";
+
+    /// <summary>What this factory changes on the borrowed stage.</summary>
+    public ObservableCollection<string> Changes { get; } = [];
+
+    public bool HasChanges => Changes.Count > 0;
 
     public bool IsImported => IsStage && Stage?.Kind == StageKind.Imported;
 
@@ -101,7 +120,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
 
     public bool HasWorkerSettings => WorkerSettings.Count > 0;
 
-    public bool CanDelete => IsStage && Scope?.Stages.Count > 1;
+    public bool CanDelete => IsStage && IsEditable && Scope?.Stages.Count > 1;
 
     [ObservableProperty]
     private string? _name;
@@ -155,6 +174,22 @@ public sealed partial class StageInspectorViewModel : ObservableObject
                 : InspectorMode.Scope;
 
             var model = _host.Analysis?.Model;
+            Changes.Clear();
+            BorrowedText = "";
+            if (IsBorrowed && scope is not null)
+            {
+                var from = scope.Ancestry().FirstOrDefault(a => a.IsExpanded)?.Extends ?? scope.BorrowedFrom;
+                var title = scope.BorrowedFrom is { } alias && model?.Shared.GetValueOrDefault(alias) is { } shared ? shared.Title : "a shared source";
+                BorrowedText = Mode == InspectorMode.Stage
+                    ? $"This stage comes from {from} in {title}, so it can't be edited here. This factory can pick who does it and adjust its gates in factory.yaml."
+                    : $"These stages come from {from} in {title}, so they can't be edited here.";
+                if (Mode == InspectorMode.Stage && scope.Find(stageName!) is { } bst)
+                {
+                    if (bst.SharedWorker is { } sw) Changes.Add($"Done by {bst.Worker}, this factory's worker based on {sw}");
+                    foreach (var c in bst.Changes) Changes.Add(c);
+                }
+            }
+
             Workers.Clear();
             if (model is not null)
             {
@@ -193,7 +228,8 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             {
                 InspectorMode.Scope => scope!.Owner is null ? "WORKFLOW" : "SUB-WORKFLOW",
                 InspectorMode.Start => "ENTRY POINT",
-                InspectorMode.Stage => st!.Kind switch { StageKind.Scope => "STAGE WITH A SUB-WORKFLOW", StageKind.Imported => "SHARED STAGE", _ => "STAGE" },
+                InspectorMode.Stage => (st!.Kind switch { StageKind.Scope => "STAGE WITH A SUB-WORKFLOW", StageKind.Imported => "BORROWED STAGES", _ => "STAGE" })
+                    + (st.IsBorrowed ? " · BORROWED" : ""),
                 InspectorMode.Automation => "AUTOMATION",
                 _ => "",
             };
@@ -202,6 +238,8 @@ public sealed partial class StageInspectorViewModel : ObservableObject
                 InspectorMode.Scope => $"Led by {scope!.Worker ?? "?"}. Stages given to another worker run as separate child runs; stages given to {scope.Worker ?? "the lead worker"} run inline in its own session.",
                 InspectorMode.Start => "Transitions are evaluated in order; the first matching condition wins.",
                 InspectorMode.Stage when st!.Kind == StageKind.Scope => $"Contains its own stages, led by {st.Nested?.Worker ?? "?"}. Double-click it on the canvas to open them.",
+                InspectorMode.Stage when st!.Kind == StageKind.Imported && st.Nested is not null =>
+                    $"Runs the stages of {st.Extends}, led by {st.Nested.Worker ?? "?"}. Double-click it on the canvas to see them.",
                 InspectorMode.Stage when st!.Kind == StageKind.Imported => "Imported from a shared component; its stages are resolved at run time.",
                 InspectorMode.Stage when st!.RunsInline => $"Runs inline in the {scope!.Worker} session.",
                 InspectorMode.Stage => $"Dispatched by {scope!.Worker ?? "the lead worker"} as a child run of {st!.Worker ?? "?"}.",
@@ -233,6 +271,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             foreach (var p in new[]
                      {
                          nameof(IsLeaf), nameof(IsNestedScope), nameof(IsImported), nameof(CanDelete), nameof(HasPromptFile),
+                         nameof(IsBorrowed), nameof(IsEditable), nameof(HasChanges), nameof(ScopeHint),
                          nameof(HasInlinePrompt), nameof(HasGates), nameof(HasProblems), nameof(HasWorkerSettings), nameof(HasTransitions),
                          nameof(HasInstructions),
                      })
@@ -282,7 +321,8 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             return;
         }
 
-        foreach (var d in analysis.For("factory.yaml"))
+        var diagnostics = Scope.IsBorrowed ? analysis.For(Scope.File).Concat(analysis.For("factory.yaml")) : analysis.For("factory.yaml");
+        foreach (var d in diagnostics)
         {
             var hit = Mode == InspectorMode.Stage ? DiagnosticMatch.Stage(d, Stage!.Name)
                 : Mode == InspectorMode.Start ? d.Message.Contains("start", StringComparison.Ordinal) && DiagnosticMatch.InScope(d, Scope)
@@ -294,7 +334,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
     private void RebuildWorkerSettings(FactoryModel? model, string? worker)
     {
         WorkerSettings.Clear();
-        if (model is null || worker is null || !model.Workers.TryGetValue(worker, out var w)) return;
+        if (model is null || model.FindWorker(worker) is not { } w) return;
         foreach (var s in EffectiveSettings.ForWorker(model, w))
         {
             WorkerSettings.Add(new SettingRow(s.Setting, s.Value, s.Source, s.IsOverride));
@@ -303,13 +343,13 @@ public sealed partial class StageInspectorViewModel : ObservableObject
 
     private void Edit(Func<string, string> edit, string what)
     {
-        if (_refreshing) return;
+        if (_refreshing || IsBorrowed) return;
         _host.EditFactory(edit, what);
     }
 
     partial void OnNameChanged(string? value)
     {
-        if (_refreshing || Stage is not { } st || string.IsNullOrWhiteSpace(value) || value == st.Name) return;
+        if (_refreshing || IsBorrowed || Stage is not { } st || string.IsNullOrWhiteSpace(value) || value == st.Name) return;
         var newName = value.Trim();
         if (_host.EditFactory(t => BlueprintEditor.RenameStage(t, st, newName), $"Renamed '{st.Name}' to '{newName}'"))
         {
@@ -408,7 +448,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
     [RelayCommand]
     private void DeleteStage()
     {
-        if (Stage is not { } st) return;
+        if (Stage is not { } st || IsBorrowed) return;
         if (_host.EditFactory(t => BlueprintEditor.DeleteStage(t, st), $"Deleted stage '{st.Name}'"))
         {
             _owner.Select(null);
@@ -436,13 +476,13 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             InspectorMode.Start => Scope?.StartLine ?? 0,
             _ => 0,
         };
-        _host.OpenFile("factory.yaml", line);
+        _host.OpenFile(Scope?.File ?? "factory.yaml", line);
     }
 
     [RelayCommand]
     private void OpenWorker()
     {
-        if (Worker is { } w && _host.Analysis?.Model.Workers.TryGetValue(w, out var wm) == true) _host.OpenFile(wm.Path);
+        if (_host.Analysis?.Model.FindWorker(Worker) is { } wm) _host.OpenFile(wm.Path);
     }
 }
 

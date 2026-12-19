@@ -161,7 +161,8 @@ public static class BlueprintLayout
     public static double StageHeightFor(BlueprintStage stage, LayoutOptions o) =>
         o.StageHeight + (HasChips(stage) ? o.ChipRowHeight : 0);
 
-    public static bool HasChips(BlueprintStage s) => s.Gates.Count > 0 || s.Kind != StageKind.Leaf || s.PromptFile is not null;
+    public static bool HasChips(BlueprintStage s) =>
+        s.Gates.Count > 0 || s.Kind != StageKind.Leaf || s.PromptFile is not null || s.Changes.Count > 0 || s.SharedWorker is not null;
 
     /// <param name="scope">The level to lay out.</param>
     /// <param name="options">Sizes and spacing.</param>

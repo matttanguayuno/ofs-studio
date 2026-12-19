@@ -46,6 +46,18 @@ public sealed partial class DocumentViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDirty;
 
+    /// <summary>A borrowed file: it belongs to a shared source, so it cannot be changed here.</summary>
+    [ObservableProperty]
+    private bool _isReadOnly;
+
+    /// <summary>"Borrowed from … Change it there, or extend it in this factory."</summary>
+    [ObservableProperty]
+    private string _borrowedText = "";
+
+    /// <summary>The borrowed file on github.com.</summary>
+    [ObservableProperty]
+    private string? _borrowedUrl;
+
     public ObservableCollection<ProblemItem> Problems { get; } = [];
 
     public ObservableCollection<SettingRow> Details { get; } = [];
@@ -70,6 +82,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         Path = file.Path;
         Text = file.Text;
         IsDirty = file.IsDirty;
+        IsReadOnly = file.IsBorrowed;
         KindText = KindLabel(file.Kind);
         Glyph = GlyphFor(file.Kind);
         SchemaText = file.Kind.SchemaFile() is { } s ? $"Validated against {s}" : file.Kind == FileKind.StagePrompt ? "Stage prompt (Markdown)" : "Not schema-validated";
@@ -105,7 +118,7 @@ public sealed partial class DocumentViewModel : ObservableObject
 
     partial void OnTextChanged(string value)
     {
-        if (_loading || File is null) return;
+        if (_loading || File is null || File.IsBorrowed) return;
         var normalized = FactoryFile.Normalize(value);
         if (normalized == File.Text) return;
         File.Text = normalized;
@@ -126,13 +139,35 @@ public sealed partial class DocumentViewModel : ObservableObject
 
         var model = analysis?.Model;
         var resource = model?.ResourceFor(File.Path);
+        if (File.BorrowedFrom is { } alias && model?.Shared.GetValueOrDefault(alias) is { } shared)
+        {
+            var folder = File.SourcePath.Split('/')[0];
+            var own = folder switch
+            {
+                "workers" => "or make a worker of your own that extends it",
+                "runners" => "or make a runner of your own that extends it",
+                "scorers" => "or make a scorer of your own that extends it",
+                "automations" => "or make an automation of your own that extends it",
+                "blueprints" => "or change who does each stage and its gates in factory.yaml",
+                _ => null,
+            };
+            BorrowedText = $"Borrowed from {shared.Title} ({shared.Source.Slug}), so it is read-only here. "
+                + (own is null ? "Change it in that repository." : $"Change it in that repository, {own}.");
+            BorrowedUrl = shared.Source.WebUrl(File.SourcePath);
+        }
+        else
+        {
+            BorrowedText = File.IsBorrowed ? "Borrowed from a shared source, so it is read-only here." : "";
+            BorrowedUrl = null;
+        }
+
         Title = resource switch
         {
             AutomationModel a => a.Title,
             BenchmarkTaskModel t => t.Title,
             null when File.Kind == FileKind.Factory => model?.Name ?? "factory.yaml",
             null => File.FileName,
-            _ => resource.Name,
+            _ => resource.ShortName,
         };
         Subtitle = resource?.Description ?? (File.Kind == FileKind.Factory ? model?.Description : null);
 
@@ -140,11 +175,12 @@ public sealed partial class DocumentViewModel : ObservableObject
         switch (resource)
         {
             case WorkerModel w:
-                Details.Add(new SettingRow("role", w.EffectiveRole, "", w.IsForeman));
-                if (w.Extends is { } ext) Details.Add(new SettingRow("extends", ext, "", false));
+                Details.Add(new SettingRow("role", w.EffectiveRole, w.DeclaredRole is null && w.BaseWorker is not null ? "from the worker it extends" : "", w.IsForeman));
+                if (w.Extends is { } ext) Details.Add(new SettingRow("extends", ext, w.BaseWorker is { } bw ? bw.Path : "", false));
+                if (w.IsBorrowed) Details.Add(new SettingRow("used", model?.Workers.ContainsValue(w) == true ? $"as {w.Name}" : "through the workers that extend it", "", false));
                 if (w.SpawnableBy is { } sb) Details.Add(new SettingRow("spawnableBy", sb.Count == 0 ? "nobody" : string.Join(", ", sb), "", false));
                 if (w.Skills.Count > 0) Details.Add(new SettingRow("skills", string.Join(", ", w.Skills.Select(s => s.Name)), "", false));
-                var stages = model?.Blueprint?.AllStages().Where(s => s.Worker == w.Name).Select(s => s.Name).ToList() ?? [];
+                var stages = model?.Blueprint?.AllStages().Where(s => model.FindWorker(s.Worker) == w).Select(s => s.Name).ToList() ?? [];
                 if (stages.Count > 0) Details.Add(new SettingRow("stages", string.Join(", ", stages), "", false));
                 EffectiveTitle = "Effective settings";
                 foreach (var s in EffectiveSettings.ForWorker(model!, w)) Effective.Add(new SettingRow(s.Setting, s.Value, s.Source, s.IsOverride));
@@ -161,7 +197,7 @@ public sealed partial class DocumentViewModel : ObservableObject
                 if (r.Arch is { } arch) Details.Add(new SettingRow("arch", arch, "", false));
                 if (r.Image is { } img) Details.Add(new SettingRow("image", img, "", false));
                 if (r.Shape is { Length: > 0 } shape) Details.Add(new SettingRow("shape", shape, "", false));
-                var users = model?.Workers.Values.Where(x => x.Runner == r.Name).Select(x => x.Name).ToList() ?? [];
+                var users = model?.Workers.Values.Where(x => model.FindRunner(x.Runner) == r).Select(x => x.Name).ToList() ?? [];
                 Details.Add(new SettingRow("used by", users.Count == 0 ? "—" : string.Join(", ", users), "", false));
                 break;
             case ScorerModel sc:

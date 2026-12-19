@@ -1,0 +1,5 @@
+# Borrow Uno's parts. Add @<tag> to the source to stay on one release.
+source: matttanguayuno/factory-components
+bundles:
+  - app-factory
+  - weekly-uno-update

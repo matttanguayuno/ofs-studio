@@ -7,6 +7,9 @@ public sealed partial class BlueprintView : UserControl
     public BlueprintView()
     {
         InitializeComponent();
+        Crumbs.SizeChanged += (_, _) => FitLegend();
+        Tools.SizeChanged += (_, _) => FitLegend();
+        Legend.SizeChanged += (_, _) => FitLegend();
         DataContextChanged += (_, _) =>
         {
             if (_watched is not null) _watched.PropertyChanged -= OnViewModelChanged;
@@ -50,6 +53,25 @@ public sealed partial class BlueprintView : UserControl
     private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(BlueprintViewModel.SelectedId)) UpdateSheet();
+        else if (e.PropertyName == nameof(BlueprintViewModel.Graph)) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FitLegend);
+    }
+
+    private void OnToolbarSizeChanged(object sender, SizeChangedEventArgs e) => FitLegend();
+
+    /// <summary>The worker colors go when they would push the zoom buttons out of the toolbar.</summary>
+    private void FitLegend()
+    {
+        // The toolbar grows with what is in it, so measure against the page, less the inspector beside the diagram.
+        var width = ActualWidth - (InspectorHost.Visibility == Visibility.Visible ? InspectorHost.Width : 0);
+        if (_compact == true || width <= 0 || double.IsNaN(width)) return;
+        Crumbs.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        Tools.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        Legend.Visibility = Visibility.Visible;
+        Legend.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var room = width - Toolbar.Padding.Left - Toolbar.Padding.Right - Crumbs.DesiredSize.Width - Tools.DesiredSize.Width
+            - 3 * Toolbar.ColumnSpacing;
+        var fits = Legend.DesiredSize.Width <= room - 12;
+        if ((Legend.Visibility == Visibility.Visible) != fits) Legend.Visibility = Shown(fits);
     }
 
     private void UpdateSheet() =>

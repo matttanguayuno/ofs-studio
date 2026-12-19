@@ -24,4 +24,10 @@ public interface IStudioHost
     void Navigate(Action move);
 
     void ShowMessage(string message, bool isError = false);
+
+    /// <summary>The parts the factory borrows are being read from GitHub.</summary>
+    bool IsSharedLoading { get; }
+
+    /// <summary>Reads the borrowed parts again after a failure.</summary>
+    IRelayCommand ReloadSharedCommand { get; }
 }

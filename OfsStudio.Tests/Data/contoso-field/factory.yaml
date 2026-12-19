@@ -1,0 +1,36 @@
+schemaVersion: "0.2.0"
+name: contoso-field
+description: >-
+  Builds and checks UI changes to Contoso Field, an Uno Platform app for field
+  technicians. The flow, workers, machines, grader and skill come from Uno's
+  factory components; this folder only adds the app's repository and a trigger.
+
+codeForges:
+  - github
+
+repositories:
+  - owner: contoso
+    name: field-app
+
+# Uno's documentation, for every worker that does not set its own tools.
+mcpServers:
+  uno:
+    url: https://mcp.platform.uno/v1
+
+workerDefaults:
+  model: auto
+
+scorerDefaults:
+  model: auto
+
+# The whole flow comes from Uno's app-factory blueprint. Each of its workers
+# (left) is swapped for the local worker of the same name in workers/ (right),
+# which extends it and adds this app's repository.
+blueprint:
+  extends: uno/app-factory
+  workers:
+    foreman: foreman
+    implementer: implementer
+    verifier: verifier
+    ios-verifier: ios-verifier
+    windows-verifier: windows-verifier

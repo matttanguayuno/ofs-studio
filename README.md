@@ -20,9 +20,20 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ![The parts library: three packs, then every part by kind](docs/screenshots/parts.png)
 
+**Borrowed parts.** A factory can borrow parts instead of copying them: an `imports/<name>.yaml` file names a GitHub repository (and, if you like, a folder, a branch, a tag or a commit) and which packs or parts to take from it, and `extends` uses them (OFS §4.1). OFS Studio reads those parts from GitHub when the factory opens and shows them for real, read-only and marked in violet:
+
+- the Overview says what the factory **Borrows from** (click it to open the import file or see the source on GitHub), and the map draws borrowed workers and runners with a "from uno" tag, and local workers that build on a borrowed one with "based on uno/…";
+- the Blueprint draws borrowed stages like any others, under a note saying where they come from. They can't be changed here, but a factory can still choose who does each stage, fill in its settings and adjust its gates in `factory.yaml`; stages it changes this way say **Changed here**, and clicking one lists what changed;
+- the left menu gets a **Borrowed** section with every borrowed file, which opens read-only with a link to it on GitHub;
+- checks run on the whole result, so a borrowed part the import doesn't select, a missing stage or a second foreman is reported like any other problem. If the source can't be read, the Overview says why and offers **Try again**.
+
+The [Contoso field example](https://github.com/matttanguayuno/factory-components/tree/main/examples/contoso-field) borrows its whole flow this way: open `https://github.com/matttanguayuno/factory-components/tree/main/examples/contoso-field` with **Open from GitHub**.
+
+![A borrowed stage, with what this factory changed on it](docs/screenshots/borrowed.png)
+
 **Open from GitHub.** Paste `owner/repo`, or any github.com link to a repository, a branch, a folder, a file or a pull request. When the repository holds several factories, you pick one; the ones that a branch or pull request changes are listed first (and a pull request that changes a single factory opens it directly). In the top bar, the branch button switches the same factory folder to another branch, and the arrow opens it on github.com. Edits stay in the app until you save a copy to a folder. Private repositories need a token that can read the repository's contents: it is kept only while the page is open, and is sent only to GitHub.
 
-**Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. A comparison always opens on the blueprint, and you get:
+**Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. Borrowed parts are read for both versions, so a borrowed flow only shows what really changed. A comparison always opens on the blueprint, and you get:
 
 - the blueprint with every change marked: new stages and paths in green, removed ones in red (faded, dashed), changed ones in amber. Click a stage to see each field before and after; double-click a sub-workflow to see what changed inside it;
 - automations drawn on the blueprint are marked the same way: new, removed or changed. Click one to see what changed and follow **See it** to its file;
@@ -38,7 +49,7 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ![OFS Studio on a phone: the Overview's map as one column, the menu drawer, and a stage's settings in a sheet over the blueprint](docs/screenshots/phone.png)
 
-**The left menu.** The factory's pages come first: **Overview**, **Blueprint**, and **Changes** while you compare. Under them, **What's inside** groups the files in sections that start closed: **Workers** (with each worker's color from the diagram, and its own skills under it), **Automations**, **Runners**, **Skills**, **More** (webhooks, scorers, benchmarks and imports) and **Source files** (`factory.yaml`, the README, stage prompts and anything else). Empty sections are hidden. A closed section shows how many errors and warnings are inside it, and opening a file opens its section. Type in **Filter by name** to see only the files whose name or path matches.
+**The left menu.** The factory's pages come first: **Overview**, **Blueprint**, and **Changes** while you compare. Under them, **What's inside** groups the files in sections that start closed: **Workers** (with each worker's color from the diagram, and its own skills under it), **Automations**, **Runners**, **Skills**, **More** (webhooks, scorers, benchmarks and imports) and **Source files** (`factory.yaml`, the README, stage prompts and anything else), then **Borrowed** for a factory that borrows parts. Empty sections are hidden. A closed section shows how many errors and warnings are inside it, and opening a file opens its section. Type in **Filter by name** to see only the files whose name or path matches.
 
 **Overview.** Under the factory's name, **Works on** shows the repositories it changes; click one to open it on GitHub, GitLab or Bitbucket. Then a map of the factory on one page. On the left, what starts the work: automations, such as a labeled GitHub issue, a Slack mention, an alert or a schedule. In the middle, the workers that do it. On the right, the runners they run on. Dotted wires join each automation to the worker that gets its work (through the stage it starts at, if it names one), and solid wires join each worker to its runner. A runner nobody uses is faded, and anything named but not defined, such as a missing runner or an automation that points at a stage the blueprint doesn't have, is drawn in red. Below, **Checks the work** shows the scorers and benchmarks, with a gold wire to the worker whose work each one grades. Hover a card to light up its wires, and click it to open its file. Under the map, **Also in this factory** holds the blueprint and everything the map doesn't draw (skills, webhooks, integrations, imports and source files); each opens a list of its files. On a narrow screen the map becomes one column, and each card says in words what it connects to.
 
@@ -47,13 +58,13 @@ The goal is to find out what first-class OFS support could look like in a design
 - conditional transitions are numbered in evaluation order, and their `when` text is shown as a label;
 - revision loops are drawn dashed, in lanes on the left;
 - stages show their worker's color and whether they run *inline* in the scope worker's session or as a *child run* (SPEC §5.3);
-- chips mark human gates, sub-workflows (nested scopes), prompt files and shared (`extends`) stages;
+- chips mark human gates, sub-workflows (nested scopes), prompt files, borrowed (`extends`) stages and borrowed stages this factory changed;
 - automations are drawn as tags above what they start, joined to it by a dotted line: above **Start** when they hand the work to the foreman, or above a stage when they start the work there (`stage:` in the automation). Hover a tag to see what triggers it; click it to see its triggers and instructions in the side panel; double-click it to open its file. An automation that is turned off is drawn faded. Automations that hand work straight to another worker (`worker:`) skip the blueprint, so they show on the Overview's map instead;
 - disconnected stages, such as ones entered only by an automation, are still drawn.
 
 Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back, take you up again.
 
-A blueprint that `extends` a shared one (such as Warp's `warp/core@^1`) cannot be drawn, since its stages are not in the repository: the Blueprint page says so and lists what the factory sets on it.
+A blueprint that `extends` one borrowed from GitHub is drawn from the borrowed file (see **Borrowed parts** above). One that extends a part OFS Studio can't read, such as Warp's built-in `warp/core@^1`, cannot be drawn: the Blueprint page says so and lists what the factory sets on it.
 
 **Editing on the diagram.** Select a stage and:
 
@@ -98,9 +109,9 @@ The [`factory`](factory) folder is an AI factory that works on OFS Studio itself
 
 | Project | What it holds |
 |---|---|
-| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – the blueprint's layered layout and edge routing, and the factory map (what starts each worker, where it runs, what checks it)<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Parts` – a shared parts library: its packs and parts, and a pack written out as a factory<br>• `Samples` |
+| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – the blueprint's layered layout and edge routing, and the factory map (what starts each worker, where it runs, what checks it)<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Parts` – a shared parts library: its packs and parts, and a pack written out as a factory<br>• `Sharing` – imports and `extends` (OFS §4.1): reading the borrowed sources and putting the parts they lend into the factory<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout, and `Controls/FactoryMapView` draws the Overview's map. |
-| `OfsStudio.Tests` | 82 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub), comparison and parts library (against a copy of the Uno parts in `Data/uno-parts`). The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 93 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub), comparison, parts library and borrowed parts (against a copy of the Uno parts in `Data/uno-parts` and of the Contoso example in `Data/contoso-field`). The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 
@@ -145,10 +156,10 @@ On desktop, a folder passed as the first argument is opened at startup. For demo
 ## Notes and limitations
 
 - **Spec version.** Only OFS 0.2.0 is validated. Trees that declare another `schemaVersion`, such as Warp's runtime format `v1alpha1` used in `warp-factory-examples`, open with a warning: schema validation is skipped and structural checks still run. Warp's capitalized values (`workerRole: FOREMAN`, `codeForge: GITHUB`) are accepted, and a foreman that comes from a shared blueprint is not reported as missing.
-- **Shared components are not resolved.** `extends` and `imports` that point to other repositories are not fetched. Imported stages are shown as opaque nodes, and references to imported workers or runners are accepted without being checked.
+- **Borrowed parts come from GitHub only.** Imports from GitLab, Bitbucket or another host, and Warp's built-in components (`warp/…`), are not read: their stages are shown as closed boxes and references to their workers or runners are accepted without being checked. A source is read once per visit; reopen the page to see a newer version of a branch. Saving never writes borrowed files.
 - **Partial structured editing.** Fields such as `staffing`, `params`, `gateOverrides` and hooks are only editable as text.
 - **Plain text editor.** There is no syntax highlighting or completion. A real editor (Monaco in the browser, or a native one) would be the next step.
-- **GitHub limits.** Without a token, GitHub allows 60 API requests an hour; opening a factory takes about four and the parts library three, and file contents come from `raw.githubusercontent.com`, which does not count. The parts library uses a token typed in Open from GitHub, if there is one. Files over 1 MB, binary files and anything past 600 files are skipped. Saving to GitHub (commits, pull requests) is not supported: save a copy to a folder instead.
+- **GitHub limits.** Without a token, GitHub allows 60 API requests an hour; opening a factory takes about four, each source it borrows from three more (one when the import names a commit), and the parts library three, and file contents come from `raw.githubusercontent.com`, which does not count. The parts library uses a token typed in Open from GitHub, if there is one. Files over 1 MB, binary files and anything past 600 files are skipped. Saving to GitHub (commits, pull requests) is not supported: save a copy to a folder instead.
 - **Save is additive.** Save writes changed and new files. It never deletes files on disk.
 - **Heuristic mapping.** Diagnostics are attached to individual stages in the inspector and on the canvas by a heuristic (matching on stage name and path). The problems list itself is exact.
 - **Warp's own tooling.** The spec repository shows a blueprint visualizer screenshot, but I did not check whether Warp ships an editor. This app does not reuse anything from Warp beyond the spec, its schemas and the documented semantics.

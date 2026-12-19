@@ -51,8 +51,6 @@ public sealed partial class PartsLibrary
     /// <summary>The alias the library suggests for <c>imports/&lt;alias&gt;.yaml</c>.</summary>
     public const string SuggestedAlias = "uno";
 
-    private static readonly string[] s_partFolders = ["blueprints/", "workers/", "runners/", "scorers/", "skills/", "automations/"];
-
     private PartsLibrary(string owner, string repo, string reference, string title, string description,
         IReadOnlyList<PartPack> packs, IReadOnlyList<LibraryPart> parts, IReadOnlyDictionary<string, string> files)
     {
@@ -97,14 +95,10 @@ public sealed partial class PartsLibrary
     /// <summary>Reads a library from GitHub: three API requests, then the part files from raw.githubusercontent.com.</summary>
     public static async Task<PartsLibrary> LoadAsync(GitHubClient client, string owner = UnoOwner, string repo = UnoRepo, CancellationToken ct = default)
     {
-        var info = await client.GetRepositoryAsync(owner, repo, ct);
-        var sha = await client.ResolveCommitAsync(info.Owner, info.Name, info.DefaultBranch, ct);
-        var tree = await client.GetTreeAsync(info.Owner, info.Name, sha, ct);
-        if (!tree.Files.Any(f => f.Path == ManifestFile))
-            throw new GitHubException($"{info.Owner}/{info.Name} is not a parts library: it has no {ManifestFile}.");
-        var files = await client.GetTextFilesAsync(info.Owner, info.Name, tree,
-            path => path == ManifestFile || s_partFolders.Any(f => path.StartsWith(f, StringComparison.Ordinal)), ct);
-        return Parse(info.Owner, info.Name, files, info.DefaultBranch);
+        var source = await Sharing.SharedSource.LoadAsync(client, owner, repo, null, null, ct);
+        if (source.Manifest is null)
+            throw new GitHubException($"{source.Slug} is not a parts library: it has no {ManifestFile}.");
+        return Parse(source.Owner, source.Repo, source.Files, source.Reference);
     }
 
     /// <summary>Reads a library from its files, keyed by path from the repository root.</summary>

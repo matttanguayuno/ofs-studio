@@ -53,6 +53,9 @@ public enum ChipKind
     Scope,
     File,
     Shared,
+
+    /// <summary>This factory changed a borrowed stage (who does it, its settings, its gates).</summary>
+    Changed,
 }
 
 [Microsoft.UI.Xaml.Data.Bindable]
@@ -70,7 +73,11 @@ public sealed class ChipViewModel(ChipKind kind, string glyph, string text, stri
 
     public bool IsScope => Kind == ChipKind.Scope;
 
-    public bool IsNeutral => Kind is ChipKind.File or ChipKind.Shared;
+    public bool IsNeutral => Kind is ChipKind.File;
+
+    public bool IsShared => Kind == ChipKind.Shared;
+
+    public bool IsChanged => Kind == ChipKind.Changed;
 }
 
 /// <summary>Visual model of one node of the blueprint canvas.</summary>
@@ -132,7 +139,8 @@ public sealed partial class StageNodeViewModel : ObservableObject
 
     public bool IsEnd => Kind == NodeKind.End;
 
-    public bool IsScope => Stage?.Kind == StageKind.Scope;
+    /// <summary>Double-clicking opens the stages inside (its own, or borrowed ones).</summary>
+    public bool IsScope => Stage?.Nested is not null;
 
     public ICommand? OpenScopeCommand { get; init; }
 

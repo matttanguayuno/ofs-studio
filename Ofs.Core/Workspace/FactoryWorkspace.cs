@@ -22,6 +22,15 @@ public sealed class FactoryWorkspace
 
     public IReadOnlyCollection<FactoryFile> Files => _files.Values;
 
+    /// <summary>
+    /// The shared sources the import files point to, once the host has loaded them. The analyzer draws borrowed
+    /// parts from these; their files are never saved or compared with the factory's own.
+    /// </summary>
+    public Sharing.SharedParts? Shared { get; set; }
+
+    /// <summary>A file of the factory, or a borrowed file (<c>@alias/path</c>) of a loaded shared source.</summary>
+    public FactoryFile? Find(string path) => Get(path) ?? Shared?.Get(path);
+
     public FactoryFile? FactoryYaml => Get("factory.yaml");
 
     public bool IsDirty => _files.Values.Any(f => f.IsDirty);

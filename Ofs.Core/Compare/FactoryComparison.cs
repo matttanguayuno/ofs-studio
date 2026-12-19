@@ -263,7 +263,8 @@ public sealed class FactoryComparison
                 b is null ? "The foreman decides how work gets done." : $"{b.AllStages().Count()} stages") { FilePath = "factory.yaml", ScopePath = ["blueprint"] });
         }
 
-        // A blueprint taken from a shared component (extends) has no stages here; compare its settings instead.
+        // A blueprint taken from a shared component (extends): compare what this factory sets on it. When the
+        // shared stages were read on both sides, compare those too; otherwise there are no stages to compare.
         if (a?.Root.Extends is not null || b?.Root.Extends is not null)
         {
             var fields = new List<FieldChange>();
@@ -273,7 +274,8 @@ public sealed class FactoryComparison
                 Items.Add(new ChangeItem("Blueprint", ChangeKind.Changed, $"Shared blueprint: {f.Field}", f.Summary) { FilePath = "factory.yaml" });
             }
 
-            if ((a?.Root.Extends is null) == (b?.Root.Extends is null)) return;
+            var bothRead = a is not null && b is not null && !a.Root.IsOpaque && !b.Root.IsOpaque;
+            if (!bothRead && (a?.Root.Extends is null) == (b?.Root.Extends is null)) return;
         }
 
         Blueprint = Merge(a?.Root, b?.Root, null, null);

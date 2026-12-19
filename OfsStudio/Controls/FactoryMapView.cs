@@ -602,9 +602,11 @@ public sealed partial class FactoryMapView : UserControl
         outer.Children.Add(body);
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        titleRow.Children.Add(new TextBlock { Text = w.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-        var role = w.Model is { } wm ? (wm.IsForeman ? "foreman" : wm.EffectiveRole is "custom" ? null : wm.EffectiveRole) : null;
-        if (role is not null) titleRow.Children.Add(Badge(role, Res("SurfaceVariantBrush"), Res("OnSurfaceVariantBrush")));
+        var title = w.Kind == MapPartKind.Borrowed && w.Model is { } bm ? bm.ShortName : w.Name;
+        titleRow.Children.Add(new TextBlock { Text = title, FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        var role = w.Model is { } wm ? (wm.IsForeman ? "foreman" : wm.EffectiveRole is "custom" or "inherited" ? null : wm.EffectiveRole) : null;
+        if (role is not null && role != title) titleRow.Children.Add(Badge(role, Res("SurfaceVariantBrush"), Res("OnSurfaceVariantBrush")));
+        if (w.Model?.BorrowedFrom is { } from) titleRow.Children.Add(Badge($"from {from}", Res("SharedTintBrush"), Res("SharedBrush")));
         body.Children.Add(titleRow);
 
         string? description = w.Kind switch
@@ -624,13 +626,16 @@ public sealed partial class FactoryMapView : UserControl
         }
 
         var chips = new WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6, Margin = new Thickness(0, 3, 0, 0) };
+        if (w.Kind == MapPartKind.Local && w.Model?.Extends is { } based)
+            chips.Children.Add(Chip(Glyphs.Import, $"based on {based}", Res("SharedTintBrush"), Res("SharedBrush")));
         if (w.Stages.Count > 0) chips.Children.Add(Chip(null, Plural(w.Stages.Count, "stage")));
         foreach (var skill in w.Model?.Skills.Take(2) ?? []) chips.Children.Add(Chip(Glyphs.Skill, skill.Name));
         if ((w.Model?.Skills.Count ?? 0) > 2) chips.Children.Add(Chip(null, $"+{w.Model!.Skills.Count - 2} skills"));
         if (w.Model?.Harness?.Str("type") is { } harness) chips.Children.Add(Chip(null, $"{harness} harness"));
         var repos = w.Model?.RequiredRepos.Count() ?? 0;
         if (repos > 0) chips.Children.Add(Chip(null, Plural(repos, "repository", "repositories")));
-        if (compact && w.Kind == MapPartKind.Local) chips.Children.Add(Chip(Glyphs.Runner, w.Runner is { } r ? $"on {r}" : "on the runtime's default"));
+        if (compact && w.Kind is MapPartKind.Local or MapPartKind.Borrowed)
+            chips.Children.Add(Chip(Glyphs.Runner, w.Runner is { } r ? $"on {r}" : "on the runtime's default"));
         var checks = map.ChecksFor(w.Name).ToList();
         if (checks.Count > 0)
         {
@@ -644,9 +649,10 @@ public sealed partial class FactoryMapView : UserControl
         {
             MapPartKind.Missing => Res("ErrorBrush"),
             MapPartKind.Shared => Res("OutlineBrush"),
+            MapPartKind.Borrowed => Res("SharedBrush"),
             _ => Res("OutlineVariantBrush"),
         };
-        var node = Node(outer, w.Name, w.Model?.Path, radius: 10, border: border, thickness: 1);
+        var node = Node(outer, title, w.Model?.Path, radius: 10, border: border, thickness: 1);
         return node;
     }
 
@@ -656,7 +662,7 @@ public sealed partial class FactoryMapView : UserControl
         var isDefault = r.Kind == MapPartKind.RuntimeDefault;
         var name = new TextBlock
         {
-            Text = isDefault ? "Runtime default" : r.Name,
+            Text = isDefault ? "Runtime default" : r.Model is { IsBorrowed: true } brm ? brm.ShortName : r.Name,
             FontSize = isDefault ? 13.5 : 13,
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -676,6 +682,7 @@ public sealed partial class FactoryMapView : UserControl
                 parts.Add($"Shared, from {r.Name.Split('/')[0]}");
                 break;
             default:
+                if (r.Model?.BorrowedFrom is { } from) parts.Add($"from {from}");
                 if (r.Model is { } rm)
                 {
                     parts.Add(OsName(rm.Os));
@@ -705,14 +712,20 @@ public sealed partial class FactoryMapView : UserControl
         {
             body.Children.Add(new TextBlock
             {
-                Text = "Used by " + string.Join(", ", r.Workers), FontSize = 11.5, Foreground = Res("OnSurfaceBrush"),
+                Text = "Used by " + string.Join(", ", r.Workers.Select(n => n.TrimStart('@'))), FontSize = 11.5, Foreground = Res("OnSurfaceBrush"),
                 TextWrapping = TextWrapping.Wrap,
             });
         }
 
-        var border = r.Kind == MapPartKind.Missing ? Res("ErrorBrush") : isDefault || r.Kind == MapPartKind.Shared ? Res("OutlineBrush") : Res("OutlineVariantBrush");
-        var node = Node(body, isDefault ? "Runtime default" : r.Name, r.Model?.Path, radius: 10, border: border, thickness: 1);
-        if (r.Workers.Count == 0 && r.Kind == MapPartKind.Local) node.Opacity = 0.55;
+        var border = r.Kind switch
+        {
+            MapPartKind.Missing => Res("ErrorBrush"),
+            MapPartKind.Borrowed => Res("SharedBrush"),
+            MapPartKind.Shared or MapPartKind.RuntimeDefault => Res("OutlineBrush"),
+            _ => Res("OutlineVariantBrush"),
+        };
+        var node = Node(body, isDefault ? "Runtime default" : name.Text, r.Model?.Path, radius: 10, border: border, thickness: 1);
+        if (r.Workers.Count == 0 && r.Kind is MapPartKind.Local or MapPartKind.Borrowed) node.Opacity = 0.55;
         if (isDefault) node.Opacity = 0.85;
         return node;
     }
@@ -722,7 +735,8 @@ public sealed partial class FactoryMapView : UserControl
         var body = new StackPanel { Spacing = 2, Padding = new Thickness(12, 9, 12, 10) };
         body.Children.Add(new TextBlock
         {
-            Text = c.IsBenchmark ? "BENCHMARK" : "SCORER", FontSize = 10, FontWeight = FontWeights.Bold, CharacterSpacing = 60,
+            Text = (c.IsBenchmark ? "BENCHMARK" : "SCORER") + (c.Model.BorrowedFrom is { } from ? $" · FROM {from.ToUpperInvariant()}" : ""),
+            FontSize = 10, FontWeight = FontWeights.Bold, CharacterSpacing = 60,
             Foreground = Res("GateBrush"),
         });
         body.Children.Add(new TextBlock { Text = c.Model.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -746,9 +760,9 @@ public sealed partial class FactoryMapView : UserControl
         {
             var stages = c.Stages.Count == 1 ? $"the {c.Stages[0]} stage" : $"the {string.Join(", ", c.Stages.Take(c.Stages.Count - 1))} and {c.Stages[^1]} stages";
             target = (c.IsBenchmark ? "Tests " : "Grades ") + stages;
-            if (compact && c.Workers.Count > 0) target += $" ({string.Join(", ", c.Workers)})";
+            if (compact && c.Workers.Count > 0) target += $" ({string.Join(", ", c.Workers.Select(n => n.TrimStart('@')))})";
         }
-        else if (c.Workers.Count > 0) target = (c.IsBenchmark ? "Tests " : "Grades ") + string.Join(", ", c.Workers);
+        else if (c.Workers.Count > 0) target = (c.IsBenchmark ? "Tests " : "Grades ") + string.Join(", ", c.Workers.Select(n => n.TrimStart('@')));
         else target = c.IsBenchmark ? "Tests an inherited target" : "Grades an inherited target";
 
         switch (c.Model)

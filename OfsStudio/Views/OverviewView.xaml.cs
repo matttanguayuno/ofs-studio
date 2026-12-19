@@ -28,6 +28,7 @@ public sealed partial class OverviewView : UserControl
         ShowMap();
         BuildAlso();
         BuildRepos();
+        BuildBorrowed();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -35,6 +36,7 @@ public sealed partial class OverviewView : UserControl
         if (e.PropertyName == nameof(OverviewViewModel.Map)) ShowMap();
         else if (e.PropertyName == nameof(OverviewViewModel.Also)) BuildAlso();
         else if (e.PropertyName == nameof(OverviewViewModel.Repositories)) BuildRepos();
+        else if (e.PropertyName == nameof(OverviewViewModel.Borrowed)) BuildBorrowed();
     }
 
     private void ShowMap()
@@ -88,6 +90,94 @@ public sealed partial class OverviewView : UserControl
             };
             RepoRow.Children.Add(button);
         }
+    }
+
+    /// <summary>"Borrows from": a pill per shared source, with what is borrowed, or why it could not be read.</summary>
+    private void BuildBorrowed()
+    {
+        BorrowRow.Children.Clear();
+        if (ViewModel is not { } vm || vm.Borrowed.Count == 0)
+        {
+            BorrowRow.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        BorrowRow.Visibility = Visibility.Visible;
+        Brush Res(string key) => (Brush)Application.Current.Resources[key];
+        BorrowRow.Children.Add(new TextBlock
+        {
+            Text = "Borrows from",
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Res("OnSurfaceVariantBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 4, 0),
+            Style = (Style)Application.Current.Resources["BodyMedium"],
+        });
+
+        foreach (var link in vm.Borrowed)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            if (link.State == BorrowState.Loading)
+            {
+                row.Children.Add(new ProgressRing { Width = 14, Height = 14, IsActive = true, VerticalAlignment = VerticalAlignment.Center });
+            }
+            else
+            {
+                row.Children.Add(new FontIcon
+                {
+                    Glyph = link.State == BorrowState.Failed ? Glyphs.Warning : Glyphs.Import, FontSize = 14, VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = link.State == BorrowState.Failed ? Res("WarningBrush") : Res("SharedBrush"),
+                });
+            }
+
+            row.Children.Add(new TextBlock { Text = link.Title, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = link.Detail, FontSize = 12, Foreground = Res("OnSurfaceVariantBrush"), VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new FontIcon { Glyph = "\uE70D", FontSize = 10, Foreground = Res("OnSurfaceVariantBrush"), VerticalAlignment = VerticalAlignment.Center });
+
+            var button = new Button
+            {
+                Style = (Style)Application.Current.Resources["MapNodeButtonStyle"],
+                Content = row,
+                CornerRadius = new CornerRadius(17),
+                Padding = new Thickness(12, 6, 14, 7),
+            };
+            if (link.State == BorrowState.Loaded)
+            {
+                button.Background = Res("SharedTintBrush");
+                button.BorderBrush = Res("SharedTintBrush");
+            }
+
+            AutomationProperties.SetName(button, $"Borrows from {link.Title}, {link.Detail}");
+            ToolTipService.SetToolTip(button, link.Tooltip);
+            button.Click += (_, _) => ShowBorrowMenu(button, vm, link);
+            BorrowRow.Children.Add(button);
+
+            if (link.State == BorrowState.Failed)
+            {
+                var retry = new Button
+                {
+                    Content = "Try again", Command = vm.ReloadSharedCommand, VerticalAlignment = VerticalAlignment.Center,
+                    Style = (Style)Application.Current.Resources["LinkButtonStyle"],
+                };
+                BorrowRow.Children.Add(retry);
+            }
+        }
+    }
+
+    private static void ShowBorrowMenu(Button button, OverviewViewModel vm, BorrowLink link)
+    {
+        var flyout = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        var open = new MenuFlyoutItem { Text = $"Open {link.ImportPath}", Icon = new FontIcon { Glyph = Glyphs.Document } };
+        open.Click += (_, _) => vm.OpenCommand.Execute(link.ImportPath);
+        flyout.Items.Add(open);
+        if (link.Url is { } url)
+        {
+            var web = new MenuFlyoutItem { Text = "See the source on GitHub", Icon = new FontIcon { Glyph = Glyphs.External } };
+            web.Click += async (_, _) => await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+            flyout.Items.Add(web);
+        }
+
+        flyout.ShowAt(button);
     }
 
     /// <summary>"Also in this factory": the blueprint, then a pill per kind of part the map does not draw.</summary>

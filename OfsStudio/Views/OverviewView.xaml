@@ -11,6 +11,8 @@
         <TextBlock MaxWidth="780" HorizontalAlignment="Left" Style="{StaticResource PageIntroTextStyle}" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
         <!-- The repositories the factory works on -->
         <controls:WrapPanel x:Name="RepoRow" Margin="0,6,0,0" HorizontalSpacing="8" VerticalSpacing="8" />
+        <!-- The shared sources it borrows parts from -->
+        <controls:WrapPanel x:Name="BorrowRow" Margin="0,2,0,0" HorizontalSpacing="8" VerticalSpacing="8" />
       </StackPanel>
 
       <Grid>

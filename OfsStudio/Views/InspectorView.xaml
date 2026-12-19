@@ -106,25 +106,54 @@
           <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.ExecutionText, Mode=OneWay}" TextWrapping="Wrap" />
         </StackPanel>
 
+        <!-- Borrowed from a shared blueprint: where it comes from, and what this factory changes -->
+        <StackPanel Padding="12,10,12,12" Background="{ThemeResource SharedTintBrush}" CornerRadius="10" Spacing="8" Visibility="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}">
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="13" Foreground="{ThemeResource SharedBrush}" Glyph="&#xE72E;" />
+            <TextBlock Grid.Column="1" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.BorrowedText, Mode=OneWay}" TextWrapping="Wrap" />
+          </Grid>
+          <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasChanges, Mode=OneWay}">
+            <TextBlock Style="{StaticResource FieldLabelTextStyle}" Foreground="{ThemeResource SharedBrush}" Text="Changed in this factory" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Changes, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,0,0,3" ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Foreground="{ThemeResource SharedBrush}" Style="{StaticResource BodySmall}" Text="•" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource BodySmall}" Text="{Binding}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+
         <!-- Scope -->
         <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsScope, Mode=OneWay}">
           <StackPanel>
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Lead worker" />
-            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Workers, Mode=OneWay}" SelectedItem="{Binding Worker, Mode=TwoWay}" AutomationProperties.Name="Scope worker" />
+            <ComboBox IsEnabled="{x:Bind ViewModel.IsEditable, Mode=OneWay}" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Workers, Mode=OneWay}" SelectedItem="{Binding Worker, Mode=TwoWay}" AutomationProperties.Name="Scope worker" />
           </StackPanel>
           <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.ScopeStats, Mode=OneWay}" />
-          <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Select a stage on the canvas to edit it, or the Start node to change where work enters this workflow." />
+          <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="{x:Bind ViewModel.ScopeHint, Mode=OneWay}" />
         </StackPanel>
 
         <!-- Stage fields -->
         <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsStage, Mode=OneWay}">
           <StackPanel>
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Stage key" />
-            <TextBox FontFamily="{StaticResource CodeFontFamily}" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Stage key" />
+            <TextBox IsReadOnly="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}" FontFamily="{StaticResource CodeFontFamily}" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Stage key" />
           </StackPanel>
           <StackPanel>
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Display name" />
-            <TextBox PlaceholderText="Derived from the key" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Display name" />
+            <TextBox IsReadOnly="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}" PlaceholderText="Derived from the key" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Display name" />
           </StackPanel>
           <StackPanel Visibility="{x:Bind ViewModel.IsImported, Mode=OneWay, FallbackValue=Collapsed}">
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Extends" />
@@ -135,15 +164,15 @@
               <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Worker" />
               <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.OpenWorkerCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12" Content="Open worker" />
             </Grid>
-            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Workers, Mode=OneWay}" SelectedItem="{Binding Worker, Mode=TwoWay}" AutomationProperties.Name="Stage worker" />
+            <ComboBox IsEnabled="{x:Bind ViewModel.IsEditable, Mode=OneWay}" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Workers, Mode=OneWay}" SelectedItem="{Binding Worker, Mode=TwoWay}" AutomationProperties.Name="Stage worker" />
           </StackPanel>
           <StackPanel>
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Description" />
-            <TextBox PlaceholderText="Optional" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Description" />
+            <TextBox IsReadOnly="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}" PlaceholderText="Optional" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Description" />
           </StackPanel>
           <StackPanel Visibility="{x:Bind ViewModel.HasInlinePrompt, Mode=OneWay}">
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Prompt" />
-            <TextBox MinHeight="120" MaxHeight="320" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Prompt, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Prompt" />
+            <TextBox IsReadOnly="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}" MinHeight="120" MaxHeight="320" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Prompt, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Prompt" />
           </StackPanel>
           <StackPanel Visibility="{x:Bind ViewModel.HasPromptFile, Mode=OneWay}">
             <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Prompt file" />
@@ -161,11 +190,11 @@
             </Grid.ColumnDefinitions>
             <StackPanel>
               <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Inputs" />
-              <TextBox PlaceholderText="Optional" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Inputs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Inputs" />
+              <TextBox IsReadOnly="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}" PlaceholderText="Optional" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Inputs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Inputs" />
             </StackPanel>
             <StackPanel Grid.Column="1">
               <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Outputs" />
-              <TextBox PlaceholderText="Optional" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Outputs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Outputs" />
+              <TextBox IsReadOnly="{x:Bind ViewModel.IsBorrowed, Mode=OneWay}" PlaceholderText="Optional" Style="{StaticResource MultilineTextBoxStyle}" Text="{Binding Outputs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Outputs" />
             </StackPanel>
           </Grid>
           <Button HorizontalAlignment="Stretch" Command="{x:Bind ViewModel.OpenScopeCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" Visibility="{x:Bind ViewModel.IsNestedScope, Mode=OneWay}">
@@ -211,28 +240,28 @@
         <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasTransitions, Mode=OneWay}">
           <Grid>
             <TextBlock VerticalAlignment="Center" Style="{StaticResource PanelHeadingTextStyle}" Text="Where work goes next" />
-            <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AddTransitionCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12">
+            <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AddTransitionCommand, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsEditable, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <FontIcon FontSize="11" Glyph="&#xE710;" />
                 <TextBlock Text="Add" />
               </StackPanel>
             </Button>
           </Grid>
-          <ItemsControl ItemTemplate="{StaticResource EdgeRowTemplate}" ItemsSource="{x:Bind ViewModel.Edges, Mode=OneWay}" />
+          <ItemsControl IsEnabled="{x:Bind ViewModel.IsEditable, Mode=OneWay}" ItemTemplate="{StaticResource EdgeRowTemplate}" ItemsSource="{x:Bind ViewModel.Edges, Mode=OneWay}" />
         </StackPanel>
 
         <!-- Gates -->
         <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.IsStage, Mode=OneWay}">
           <Grid>
             <TextBlock VerticalAlignment="Center" Style="{StaticResource PanelHeadingTextStyle}" Text="Human gates" />
-            <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AddGateCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12">
+            <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AddGateCommand, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsEditable, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <FontIcon FontSize="11" Glyph="&#xE710;" />
                 <TextBlock Text="Add" />
               </StackPanel>
             </Button>
           </Grid>
-          <ItemsControl ItemTemplate="{StaticResource GateRowTemplate}" ItemsSource="{x:Bind ViewModel.Gates, Mode=OneWay}" />
+          <ItemsControl IsEnabled="{x:Bind ViewModel.IsEditable, Mode=OneWay}" ItemTemplate="{StaticResource GateRowTemplate}" ItemsSource="{x:Bind ViewModel.Gates, Mode=OneWay}" />
           <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="No gates: the stage continues without a human decision." TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasGates, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
         </StackPanel>
 
@@ -253,7 +282,7 @@
           <Button Command="{x:Bind ViewModel.ShowInYamlCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <FontIcon FontSize="12" Glyph="&#xE943;" />
-              <TextBlock Text="Show in YAML" />
+              <TextBlock Text="Show in the file" />
             </StackPanel>
           </Button>
           <Button Command="{x:Bind ViewModel.DeleteStageCommand, Mode=OneWay}" Style="{StaticResource DangerButtonStyle}" Visibility="{x:Bind ViewModel.CanDelete, Mode=OneWay}">

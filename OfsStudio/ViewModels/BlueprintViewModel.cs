@@ -61,6 +61,19 @@ public sealed partial class BlueprintViewModel : ObservableObject
     [ObservableProperty]
     private string _scopeSummary = "";
 
+    /// <summary>The level shown comes from shared parts, so it can be looked at but not changed here.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    private bool _isBorrowedScope;
+
+    [ObservableProperty]
+    private string _borrowedNote = "";
+
+    /// <summary>Stages can be added and changed on the canvas.</summary>
+    public bool CanEdit => HasBlueprint && !IsBorrowedScope;
+
+    partial void OnHasBlueprintChanged(bool value) => OnPropertyChanged(nameof(CanEdit));
+
     public bool IsNested => _scopePath.Length > 1;
 
     /// <summary>Which level of the diagram is shown, for back navigation.</summary>
@@ -82,7 +95,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
     {
         var model = _host.Analysis?.Model;
         var bp = model?.Blueprint;
-        HasBlueprint = bp is not null && bp.Root.Extends is null;
+        HasBlueprint = bp is not null && !bp.Root.IsOpaque;
         CanCreateBlueprint = model?.FactoryYaml?.Root is not null && bp is null;
         if (bp is null || model is null)
         {
@@ -92,6 +105,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
                 : "This factory has no blueprint: the foreman decides how work gets done. Add a blueprint to define stages, transitions and human gates.";
             Graph = null;
             Scope = null;
+            IsBorrowedScope = false;
             Breadcrumbs.Clear();
             Legend.Clear();
             SharedSettings.Clear();
@@ -100,12 +114,20 @@ public sealed partial class BlueprintViewModel : ObservableObject
             return;
         }
 
-        if (bp.Root.Extends is { } ext)
+        if (bp.Root.IsOpaque)
         {
-            // The stages live in the shared component (for Warp's warp/core, inside Warp), not in this repository.
-            EmptyTitle = $"Shared blueprint · {ext}";
-            EmptyMessage = $"The stages of this blueprint come from '{ext}', which is not part of these files, so they cannot be drawn here. "
-                + "The platform that runs the factory supplies them.";
+            // The stages live in a shared blueprint that is not read (yet, or at all: Warp's warp/core lives inside Warp).
+            var ext = bp.Root.Extends!;
+            var alias = ext.Split('/')[0];
+            var loading = _host.IsSharedLoading && model.Imports.ContainsKey(alias);
+            EmptyTitle = loading ? $"Reading the stages from {ext}…" : $"Shared blueprint · {ext}";
+            EmptyMessage = loading
+                ? "This factory borrows its stages from shared parts on GitHub. They will be drawn here in a moment."
+                : model.Imports.ContainsKey(alias)
+                    ? $"The stages of this blueprint come from '{ext}', which could not be read. The Problems list says why."
+                    : $"The stages of this blueprint come from '{ext}', which is not part of these files, so they cannot be drawn here. "
+                        + "The platform that runs the factory supplies them.";
+            IsBorrowedScope = false;
             SharedSettings.Clear();
             foreach (var (key, value) in Ofs.Core.Compare.FactoryComparison.Flattened(model.Root.Get("blueprint"), "extends"))
             {
@@ -128,6 +150,8 @@ public sealed partial class BlueprintViewModel : ObservableObject
         _scopePath = scope.Path;
         Scope = scope;
         OnPropertyChanged(nameof(IsNested));
+        IsBorrowedScope = scope.IsBorrowed;
+        BorrowedNote = scope.IsBorrowed ? BorrowedNoteFor(model, scope) : "";
 
         Breadcrumbs.Clear();
         var chain = scope.Ancestry().Reverse().ToList();
@@ -148,13 +172,40 @@ public sealed partial class BlueprintViewModel : ObservableObject
         var analysis = _host.Analysis!;
         var automations = AutomationEntry.For(scope, model.Automations, model.Foreman?.Name,
             errors: a => analysis.For(a.Path).Count(d => d.Severity == Severity.Error));
-        Graph = GraphBuilder.Build(scope, _host.Palette, OpenScopeCommand, analysis.For("factory.yaml").ToList(),
+        Graph = GraphBuilder.Build(scope, _host.Palette, OpenScopeCommand, analysis.For(scope.File).ToList(),
             automations: automations, openAutomation: OpenAutomationCommand);
         var keep = SelectedId;
         if (keep is not null && !Graph.Nodes.ContainsKey(keep)) keep = null;
         SelectedId = null;
         SelectedId = keep;
         if (keep is null) Inspector.Show(scope, null);
+    }
+
+    /// <summary>"These stages come from uno/app-factory in Uno Platform factory parts…"</summary>
+    private static string BorrowedNoteFor(FactoryModel model, BlueprintScope scope)
+    {
+        var alias = scope.BorrowedFrom!;
+        var source = model.Shared.GetValueOrDefault(alias)?.Title ?? alias;
+        var name = scope.Extends ?? scope.Ancestry().Select(s => s.Extends).FirstOrDefault(e => e is not null) ?? alias;
+        var changed = scope.Stages.Count(s => s.Changes.Count > 0 || s.SharedWorker is not null);
+        return $"These stages are borrowed from {name} in {source}, so they can't be changed here."
+            + (changed > 0 ? $" This factory changes {changed} of them: look for \"Changed here\"." : "");
+    }
+
+    /// <summary>Opens the file the borrowed stages are written in (read-only).</summary>
+    [RelayCommand]
+    private void OpenBorrowedFile()
+    {
+        if (Scope is { IsBorrowed: true } scope) _host.OpenFile(scope.File);
+    }
+
+    /// <summary>Says why a borrowed level can't be changed; true when it can.</summary>
+    private bool CheckEditable()
+    {
+        if (Scope is not { IsBorrowed: true } scope) return true;
+        var source = _host.Analysis?.Model.Shared.GetValueOrDefault(scope.BorrowedFrom!)?.Title ?? scope.BorrowedFrom;
+        _host.ShowMessage($"These stages come from {source}, so they can't be changed here.");
+        return false;
     }
 
     [RelayCommand]
@@ -200,7 +251,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
     private void AddStage()
     {
         var model = _host.Analysis?.Model;
-        if (Scope is null || model?.Blueprint is null) return;
+        if (Scope is null || model?.Blueprint is null || !CheckEditable()) return;
         var name = BlueprintEditor.NewStageName(model.Blueprint);
         var scope = Scope;
         if (_host.EditFactory(t => BlueprintEditor.AddStage(t, scope, name), $"Added stage '{name}'"))
@@ -252,7 +303,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
     public void AddStageAfter(string fromId)
     {
         var model = _host.Analysis?.Model;
-        if (Scope is not { } scope || model?.Blueprint is null) return;
+        if (Scope is not { } scope || model?.Blueprint is null || !CheckEditable()) return;
         var from = StageFor(fromId);
         if (fromId != LayoutNode.StartId && from is null) return;
         var name = BlueprintEditor.NewStageName(model.Blueprint);
@@ -277,7 +328,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
     /// <summary>Dragging from the + of one stage onto another: adds a transition between them.</summary>
     public void Connect(string fromId, string toId)
     {
-        if (Scope is not { } scope || fromId == toId || toId == LayoutNode.StartId) return;
+        if (Scope is not { } scope || fromId == toId || toId == LayoutNode.StartId || !CheckEditable()) return;
         var from = StageFor(fromId);
         if (fromId != LayoutNode.StartId && from is null) return;
         var target = toId == LayoutNode.EndId ? "end" : toId;
@@ -302,7 +353,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
     /// <summary>Sets the name shown on a stage (its displayName; the stage key stays, so links to it keep working).</summary>
     public void RenameStage(string id, string title)
     {
-        if (StageFor(id) is not { } st) return;
+        if (StageFor(id) is not { } st || !CheckEditable()) return;
         title = title.Trim();
         if (title.Length == 0 || title == st.Title) return;
         var value = title == BlueprintStage.Humanize(st.Name) ? null : title;
@@ -311,20 +362,20 @@ public sealed partial class BlueprintViewModel : ObservableObject
 
     public void SetStageWorker(string id, string worker)
     {
-        if (StageFor(id) is not { } st || st.Worker == worker) return;
+        if (StageFor(id) is not { } st || st.Worker == worker || !CheckEditable()) return;
         _host.EditFactory(t => BlueprintEditor.SetStageField(t, st, "worker", worker), $"'{st.Title}' is now done by {worker}");
     }
 
     public void DeleteStage(string id)
     {
-        if (StageFor(id) is not { } st) return;
+        if (StageFor(id) is not { } st || !CheckEditable()) return;
         if (_host.EditFactory(t => BlueprintEditor.DeleteStage(t, st), $"Deleted stage '{st.Title}'. Press Ctrl+Z to undo.")) SelectedId = null;
     }
 
     /// <summary>Sets the condition of a transition from its label on the canvas.</summary>
     public void SetCondition(LayoutEdge edge, string when)
     {
-        if (Scope is not { } scope || edge.Edge is not { } e) return;
+        if (Scope is not { } scope || edge.Edge is not { } e || !CheckEditable()) return;
         var from = StageFor(edge.From.Id);
         if (edge.From.Id != LayoutNode.StartId && from is null) return;
         when = when.Trim();

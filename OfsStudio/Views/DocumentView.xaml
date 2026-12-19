@@ -47,6 +47,7 @@
     <Grid Background="{ThemeResource CodeBackgroundBrush}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
       <Grid x:Name="Toolbar" Padding="16,10,16,10" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="10">
@@ -74,7 +75,20 @@
         </Button>
       </Grid>
 
-      <Grid Grid.Row="1">
+      <!-- A borrowed file belongs to its shared source. -->
+      <Grid Grid.Row="1" Padding="16,9,12,9" Background="{ThemeResource SharedTintBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="10"
+            Visibility="{x:Bind ViewModel.IsReadOnly, Mode=OneWay}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="14" Foreground="{ThemeResource SharedBrush}" Glyph="&#xE72E;" />
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource BodySmall}" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind ViewModel.BorrowedText, Mode=OneWay}" TextWrapping="Wrap" />
+        <HyperlinkButton x:Name="BorrowedLink" Grid.Column="2" Padding="8,2,8,2" VerticalAlignment="Center" Click="OnBorrowedLink" Content="See it on GitHub" />
+      </Grid>
+
+      <Grid Grid.Row="2">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
@@ -85,6 +99,7 @@
         <TextBox x:Name="Editor"
                  Grid.Column="1"
                  Style="{StaticResource CodeEditorTextBoxStyle}"
+                 IsReadOnly="{x:Bind ViewModel.IsReadOnly, Mode=OneWay}"
                  Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  AutomationProperties.Name="File contents" />
       </Grid>

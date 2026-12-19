@@ -126,6 +126,9 @@ public static class FactoryAnalyzer
             }
         }
 
+        // Borrowed parts, once the host has loaded the shared sources onto the workspace.
+        Sharing.SharedResolver.Apply(model, diags);
+
         // Link benchmark tasks to suites and worker skills to workers.
         foreach (var task in model.Others.Where(o => o.File.Kind == FileKind.BenchmarkTask).ToList())
         {
@@ -154,7 +157,7 @@ public static class FactoryAnalyzer
         return new AnalysisResult(model, ordered);
     }
 
-    private static (ParsedYaml? Yaml, string? Body) Parse(FactoryFile file, List<Diagnostic> diags)
+    internal static (ParsedYaml? Yaml, string? Body) Parse(FactoryFile file, List<Diagnostic> diags)
     {
         if (file.Kind.IsYaml())
         {

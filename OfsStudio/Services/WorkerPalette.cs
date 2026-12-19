@@ -8,10 +8,13 @@ public sealed class WorkerPalette
 {
     private const int Count = 8;
     private readonly Dictionary<string, int> _index = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _atNames = new(StringComparer.Ordinal);
 
     public void Reset(FactoryModel model)
     {
         _index.Clear();
+        _atNames.Clear();
+        foreach (var w in model.Workers.Keys.Where(k => k.StartsWith('@'))) _atNames.Add(w);
         if (model.Foreman is { } f) _index[f.Name] = 0;
         foreach (var w in model.Workers.Keys) Assign(w);
         if (model.Blueprint is { } bp)
@@ -22,6 +25,8 @@ public sealed class WorkerPalette
 
     private int Assign(string worker)
     {
+        // "uno/verifier" in the blueprint and the borrowed worker "@uno/verifier" are the same worker.
+        if (!worker.StartsWith('@') && _atNames.Contains("@" + worker)) worker = "@" + worker;
         if (!_index.TryGetValue(worker, out var i))
         {
             i = _index.Count % Count;

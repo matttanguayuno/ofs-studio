@@ -9,8 +9,11 @@ public enum MapPartKind
     /// <summary>Defined in this factory.</summary>
     Local,
 
-    /// <summary>Taken from a shared component (<c>alias/name</c>); its file is in another repository.</summary>
+    /// <summary>Taken from a shared component (<c>alias/name</c>) OFS Studio could not read; its file is in another repository.</summary>
     Shared,
+
+    /// <summary>Borrowed from a shared source OFS Studio read: its file is shown, read-only.</summary>
+    Borrowed,
 
     /// <summary>Named somewhere but defined nowhere: an error the map shows as such.</summary>
     Missing,
@@ -102,7 +105,8 @@ public sealed class FactoryMap
         var stages = bp?.AllStages().ToList() ?? [];
         var defaultRunner = model.WorkerDefaults.Str("runner");
 
-        // The worker named for each reference: a local file wins, then a local override of a shared one (@alias/name).
+        // The worker named for each reference: a local file wins, then a local override of a shared one or the borrowed
+        // one itself (@alias/name).
         string Resolve(string reference) =>
             model.Workers.ContainsKey(reference) ? reference
             : model.Workers.TryGetValue("@" + reference, out var over) ? over.Name
@@ -174,7 +178,7 @@ public sealed class FactoryMap
         foreach (var name in order)
         {
             model.Workers.TryGetValue(name, out var wm);
-            var kind = wm is not null ? MapPartKind.Local : model.IsSharedReference(name) ? MapPartKind.Shared : MapPartKind.Missing;
+            var kind = wm is not null ? (wm.IsBorrowed ? MapPartKind.Borrowed : MapPartKind.Local) : model.IsSharedReference(name) ? MapPartKind.Shared : MapPartKind.Missing;
 
             // A shared worker brings its own runner; a local one names its own or takes workerDefaults.
             string? runner = null;
@@ -195,7 +199,7 @@ public sealed class FactoryMap
 
         var runners = new List<MapRunner>();
         var usedBy = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var w in workers.Where(w => w.Kind == MapPartKind.Local))
+        foreach (var w in workers.Where(w => w.Model is not null))
         {
             var key = w.Runner ?? RuntimeDefaultRunner;
             if (!usedBy.TryGetValue(key, out var list)) usedBy[key] = list = [];
@@ -210,15 +214,15 @@ public sealed class FactoryMap
                 continue;
             }
 
-            var rm = model.Runners.GetValueOrDefault(name) ?? model.Runners.GetValueOrDefault("@" + name);
-            var kind = rm is not null ? MapPartKind.Local : model.IsSharedReference(name) ? MapPartKind.Shared : MapPartKind.Missing;
+            var rm = model.FindRunner(name);
+            var kind = rm is not null ? (rm.IsBorrowed ? MapPartKind.Borrowed : MapPartKind.Local) : model.IsSharedReference(name) ? MapPartKind.Shared : MapPartKind.Missing;
             runners.Add(new MapRunner(name, rm, kind, users, name == defaultRunner));
         }
 
         foreach (var (name, rm) in model.Runners)
         {
             if (usedBy.ContainsKey(name) || (name.StartsWith('@') && usedBy.ContainsKey(name[1..]))) continue;
-            runners.Add(new MapRunner(name, rm, MapPartKind.Local, [], name == defaultRunner));
+            runners.Add(new MapRunner(name, rm, rm.IsBorrowed ? MapPartKind.Borrowed : MapPartKind.Local, [], name == defaultRunner));
         }
 
         return new FactoryMap(automations, workers, runners, checks, entry);

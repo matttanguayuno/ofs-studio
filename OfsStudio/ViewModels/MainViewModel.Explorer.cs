@@ -136,6 +136,20 @@ public sealed partial class MainViewModel
             Group(items, "Source files", "Other files", Of(FileKind.Other), f => f.Path);
         });
 
+        // Files of the parts borrowed from shared sources, read-only, under the source they come from.
+        // workers/foreman/worker.md reads "foreman", runners/linux.yaml "linux"; the tooltip has the path.
+        Section("Borrowed", Glyphs.Import, items =>
+        {
+            foreach (var shared in model?.Shared.Values ?? Enumerable.Empty<Ofs.Core.Sharing.SharedImport>())
+            {
+                var borrowed = shared.Files.OrderBy(f => f.SourcePath, StringComparer.Ordinal).ToList();
+                if (borrowed.Count == 0) continue;
+                items.Add(Caption("Borrowed", $"From {shared.Alias} · {shared.Title}"));
+                foreach (var f in borrowed)
+                    items.Add(Entry(f, "Borrowed", BorrowedLabel(f.SourcePath), tooltip: $"Borrowed from {shared.Source.Slug}, read-only\n{f.SourcePath}"));
+            }
+        });
+
         ShowSections();
         SelectExplorer(View switch
         {
@@ -263,7 +277,9 @@ public sealed partial class MainViewModel
     private void UpdateExplorerBadges()
     {
         if (Analysis is not { } a) return;
-        if (Workspace is { } ws && _sections.Count + Pages.Count > 0 && _sections.Sum(s => s.Items.Count(i => i.File is not null)) != ws.Files.Count)
+        var listed = _sections.SelectMany(s => s.Items).Where(i => i.File is not null).ToList();
+        if (Workspace is { } ws && _sections.Count + Pages.Count > 0
+            && (listed.Count(i => !i.File!.IsBorrowed) != ws.Files.Count || listed.Count(i => i.File!.IsBorrowed) != a.Model.BorrowedFiles.Count()))
         {
             RebuildExplorer();
             return;
@@ -291,5 +307,15 @@ public sealed partial class MainViewModel
             header.ErrorCount = items.Sum(i => i.ErrorCount);
             header.WarningCount = items.Sum(i => i.WarningCount);
         }
+    }
+
+    /// <summary>The name a borrowed file goes by: its folder for a part kept in a folder, else its file name.</summary>
+    private static string BorrowedLabel(string sourcePath)
+    {
+        var parts = sourcePath.Split('/');
+        var file = parts[^1];
+        var isEntry = parts.Length >= 3 && (file.Equals("SKILL.md", StringComparison.OrdinalIgnoreCase)
+            || file is "worker.md" or "scorer.md" or "automation.md" or "runner.yaml" or "suite.yaml");
+        return isEntry ? parts[^2] : Path.GetFileNameWithoutExtension(file);
     }
 }

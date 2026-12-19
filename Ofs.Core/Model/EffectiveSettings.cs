@@ -9,23 +9,32 @@ public sealed record EffectiveSetting(string Setting, string Value, string Sourc
 /// <summary>Resolves the inheritance chain of SPEC.md §4: workerDefaults → worker → automation.</summary>
 public static class EffectiveSettings
 {
-    public static IReadOnlyList<EffectiveSetting> ForWorker(FactoryModel model, WorkerModel worker) =>
-        Resolve(model, [(Label: model.WorkerDefaultsKey, Node: model.WorkerDefaults), (Label: worker.Path, Node: worker.Root)], worker.Root);
+    public static IReadOnlyList<EffectiveSetting> ForWorker(FactoryModel model, WorkerModel worker)
+    {
+        // workerDefaults, then the shared worker it extends (and that one's base), then the worker itself.
+        var chain = new List<(string Label, YamlNode? Node)> { (model.WorkerDefaultsKey, model.WorkerDefaults) };
+        var bases = new List<WorkerModel>();
+        for (var b = worker.BaseWorker; b is not null && !bases.Contains(b); b = b.BaseWorker) bases.Insert(0, b);
+        foreach (var b in bases) chain.Add((b.Path, b.Root));
+        chain.Add((worker.Path, worker.Root));
+        return Resolve(model, chain, worker.Root);
+    }
 
     public static IReadOnlyList<EffectiveSetting> ForAutomation(FactoryModel model, AutomationModel automation)
     {
         if (automation.Stage is { } stage)
         {
             var st = model.Blueprint?.FindStage(stage);
-            var w = st?.Worker is { } name && model.Workers.TryGetValue(name, out var wm) ? wm : null;
+            var w = model.FindWorker(st?.Worker);
             var rows = w is null ? [] : ForWorker(model, w).ToList();
             rows.Insert(0, new EffectiveSetting("target", $"stage {stage}" + (st?.Worker is { } sw ? $" (worker {sw})" : ""), automation.Path, true));
             return rows;
         }
 
         var workerName = automation.Worker ?? model.Foreman?.Name;
-        var worker = workerName is not null && model.Workers.TryGetValue(workerName, out var wk) ? wk : null;
+        var worker = model.FindWorker(workerName);
         var chain = new List<(string Label, YamlNode? Node)> { (model.WorkerDefaultsKey, model.WorkerDefaults) };
+        for (var b = worker?.BaseWorker; b is not null; b = b.BaseWorker) chain.Insert(1, (b.Path, b.Root));
         if (worker is not null) chain.Add((worker.Path, worker.Root));
         chain.Add((automation.Path, automation.Root));
         var result = Resolve(model, chain, automation.Root).ToList();
@@ -71,7 +80,7 @@ public static class EffectiveSettings
         rows.Add(new EffectiveSetting("networkPolicy", np.Item1 is null ? "unrestricted" : DescribePolicy(np.Item1), np.Item2, np.Item2 == chain[^1].Label));
 
         // hooks: worker list (or workerDefaults) then factory-level hooks appended.
-        var workerHooks = chain.Count > 1 && chain[1].Node.Has("hooks") ? chain[1].Node.Items("hooks") : model.WorkerDefaults.Items("hooks");
+        var workerHooks = chain.Skip(1).LastOrDefault(c => c.Node.Has("hooks")).Node is { } hooked ? hooked.Items("hooks") : model.WorkerDefaults.Items("hooks");
         var hooks = workerHooks.Concat(model.Root.Items("hooks")).Select(h => $"{h.Str("format")}:{h.Str("path")}").ToList();
         if (hooks.Count > 0) rows.Add(new EffectiveSetting("hooks", string.Join(", ", hooks), "worker + factory", false));
 

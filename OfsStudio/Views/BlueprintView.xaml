@@ -14,18 +14,19 @@
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
       <!-- Toolbar -->
-      <Grid x:Name="Toolbar" Padding="16,8,12,8" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="16" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}">
+      <Grid x:Name="Toolbar" SizeChanged="OnToolbarSizeChanged" Padding="16,8,12,8" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="16" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <StackPanel x:Name="Crumbs" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
           <Button Command="{x:Bind ViewModel.GoUpCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.IsNested, Mode=OneWay}" AutomationProperties.Name="Up one level" ToolTipService.ToolTip="Up one level">
             <FontIcon FontSize="13" Glyph="&#xE72B;" />
           </Button>
@@ -62,11 +63,11 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+        <StackPanel x:Name="Tools" Grid.Column="3" Orientation="Horizontal" Spacing="4">
           <Button Command="{x:Bind ViewModel.UndoCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Undo" ToolTipService.ToolTip="Undo (Ctrl+Z)">
             <FontIcon FontSize="13" Glyph="&#xE7A7;" />
           </Button>
-          <Button Command="{x:Bind ViewModel.AddStageCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}">
+          <Button Command="{x:Bind ViewModel.AddStageCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" Visibility="{x:Bind ViewModel.CanEdit, Mode=OneWay}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <FontIcon FontSize="12" Glyph="&#xE710;" />
               <TextBlock Text="Stage" />
@@ -85,22 +86,36 @@
         </StackPanel>
       </Grid>
 
+      <!-- Borrowed stages: where they come from, and that they can't be changed here. -->
+      <Grid Grid.Row="1" Padding="16,10,12,10" Background="{ThemeResource SharedTintBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="10"
+            Visibility="{x:Bind ViewModel.IsBorrowedScope, Mode=OneWay}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <FontIcon VerticalAlignment="Center" FontSize="14" Foreground="{ThemeResource SharedBrush}" Glyph="&#xE896;" />
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.BorrowedNote, Mode=OneWay}" TextWrapping="Wrap" />
+        <Button Grid.Column="2" VerticalAlignment="Center" Command="{x:Bind ViewModel.OpenBorrowedFileCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" Content="See the file" />
+      </Grid>
+
       <controls:BlueprintCanvas x:Name="Canvas"
-                                Grid.Row="1"
+                                Grid.Row="2"
                                 Graph="{x:Bind ViewModel.Graph, Mode=OneWay}"
                                 SelectedId="{x:Bind ViewModel.SelectedId, Mode=TwoWay}"
                                 Editor="{x:Bind ViewModel, Mode=OneWay}"
+                                IsReadOnly="{x:Bind ViewModel.IsBorrowedScope, Mode=OneWay}"
                                 Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}" />
 
       <!-- Hint (not on a phone: it is about the mouse) -->
-      <Grid x:Name="HintHost" Grid.Row="1">
-      <Border Margin="16" Padding="10,6,10,6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="8" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}">
+      <Grid x:Name="HintHost" Grid.Row="2">
+      <Border Margin="16" Padding="10,6,10,6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="8" Visibility="{x:Bind ViewModel.CanEdit, Mode=OneWay}">
         <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="+ adds the next stage · drag + onto a stage to connect · double-click a name or condition to change it" />
       </Border>
       </Grid>
 
       <!-- Empty state -->
-      <StackPanel Grid.RowSpan="2" MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="{x:Bind ViewModel.HasNoBlueprint, Mode=OneWay}">
+      <StackPanel Grid.RowSpan="3" MaxWidth="460" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="{x:Bind ViewModel.HasNoBlueprint, Mode=OneWay}">
         <Border Width="56" Height="56" HorizontalAlignment="Center" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="16">
           <FontIcon FontSize="24" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE81E;" />
         </Border>
