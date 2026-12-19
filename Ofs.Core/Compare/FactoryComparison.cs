@@ -107,9 +107,13 @@ public sealed class ScopeComparison
     /// <summary>The change of a transition of <see cref="Merged"/>, null when it is the same in both versions.</summary>
     public EdgeChange? EdgeState(BlueprintEdge mergedEdge) => _byEdge.GetValueOrDefault(mergedEdge);
 
-    /// <summary>Transitions of added or removed stages: implied by the stage itself.</summary>
-    public bool IsImplied(EdgeChange e) =>
-        e.From != FactoryComparison.StartKey && _stages.TryGetValue(e.From, out var s) && s.Kind != ChangeKind.Changed;
+    /// <summary>
+    /// Transitions of added or removed stages: implied by the stage itself. So is the way in from Start when
+    /// the whole level is new or gone.
+    /// </summary>
+    public bool IsImplied(EdgeChange e) => e.From == FactoryComparison.StartKey
+        ? Before is null || After is null
+        : _stages.TryGetValue(e.From, out var s) && s.Kind != ChangeKind.Changed;
 
     internal void Add(StageChange change) => _stages[change.Name] = change;
 
@@ -448,7 +452,7 @@ public sealed class FactoryComparison
             var name = (@new ?? old)!.Name;
             if (old is null)
             {
-                Items.Add(new ChangeItem(group, ChangeKind.Added, $"Added {noun} {name}", FieldChange.Short(@new!.Description, 90)) { FilePath = path });
+                Items.Add(new ChangeItem(group, ChangeKind.Added, $"Added {noun} {name}", @new!.Description is { } about ? FieldChange.Short(about, 90) : null) { FilePath = path });
                 continue;
             }
 

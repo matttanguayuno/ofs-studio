@@ -119,6 +119,8 @@ public class CompareTests
         c.Blueprint!.Merged.Stages.Should().HaveCount(5);
         c.Blueprint.Stages.Values.Should().OnlyContain(s => s.Kind == ChangeKind.Added);
         c.Items.Should().Contain(i => i.Title == "Added a blueprint");
+        c.Items.Should().NotContain(i => i.Title.StartsWith("New path"), "the paths come with the new blueprint");
+        c.Blueprint!.Edges.Should().OnlyContain(e => c.Blueprint.IsImplied(e));
     }
 
     [Test]
@@ -141,6 +143,9 @@ public class CompareTests
         c.Files.Should().OnlyContain(f => f.Kind == ChangeKind.Added);
         c.Blueprint!.Stages.Values.Should().OnlyContain(s => s.Kind == ChangeKind.Added);
         c.Items.Should().Contain(i => i.Title == "Added a blueprint");
+        c.Items.Should().NotContain(i => i.Title.StartsWith("New path"), "the paths come with the new blueprint");
+        c.Items.Should().NotContain(i => i.Detail == "nothing");
+        c.Blueprint!.Edges.Should().OnlyContain(e => c.Blueprint.IsImplied(e));
     }
 
     [Test]
