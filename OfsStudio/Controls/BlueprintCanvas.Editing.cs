@@ -81,7 +81,7 @@ public sealed partial class BlueprintCanvas
         _dropRing = null;
         _dragFrom = null;
         _handles.Clear();
-        if (_graph is null) return;
+        if (_graph is null || IsReadOnly) return;
 
         foreach (var n in _graph.Layout.Nodes)
         {
@@ -418,7 +418,15 @@ public sealed partial class BlueprintCanvas
 
     private void OnCanvasKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.OriginalSource is TextBox || Editor is not { } editor) return;
+        if (e.OriginalSource is TextBox) return;
+        if (e.Key == VirtualKey.Escape)
+        {
+            e.Handled = true;
+            SelectedId = null;
+            return;
+        }
+
+        if (IsReadOnly || Editor is not { } editor) return;
         var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
         var stage = SelectedId is { } id && _graph?.Nodes.GetValueOrDefault(id)?.Stage is not null ? id : null;
         switch (e.Key)
@@ -434,10 +442,6 @@ public sealed partial class BlueprintCanvas
             case VirtualKey.Z when ctrl:
                 e.Handled = true;
                 if (editor.UndoCommand.CanExecute(null)) editor.UndoCommand.Execute(null);
-                break;
-            case VirtualKey.Escape:
-                e.Handled = true;
-                SelectedId = null;
                 break;
         }
     }

@@ -3,6 +3,7 @@ using Ofs.Core;
 using Ofs.Core.Editing;
 using Ofs.Core.Graph;
 using Ofs.Core.Model;
+using Ofs.Core.Yaml;
 
 namespace OfsStudio.ViewModels;
 
@@ -27,6 +28,11 @@ public sealed partial class BlueprintViewModel : ObservableObject
     public ObservableCollection<BreadcrumbItem> Breadcrumbs { get; } = [];
 
     public ObservableCollection<LegendItem> Legend { get; } = [];
+
+    /// <summary>What this factory sets on a shared blueprint (workers it plugs in, and so on).</summary>
+    public ObservableCollection<SettingRow> SharedSettings { get; } = [];
+
+    public bool HasSharedSettings => SharedSettings.Count > 0;
 
     [ObservableProperty]
     private BlueprintGraph? _graph;
@@ -87,20 +93,35 @@ public sealed partial class BlueprintViewModel : ObservableObject
             Scope = null;
             Breadcrumbs.Clear();
             Legend.Clear();
+            SharedSettings.Clear();
+            OnPropertyChanged(nameof(HasSharedSettings));
             Inspector.Show(null, null);
             return;
         }
 
         if (bp.Root.Extends is { } ext)
         {
-            EmptyTitle = "Shared blueprint";
-            EmptyMessage = $"This blueprint extends '{ext}'. Shared components are resolved by the runtime, so the imported graph cannot be drawn offline.";
+            // The stages live in the shared component (for Warp's warp/core, inside Warp), not in this repository.
+            EmptyTitle = $"Shared blueprint · {ext}";
+            EmptyMessage = $"The stages of this blueprint come from '{ext}', which is not part of these files, so they cannot be drawn here. "
+                + "The platform that runs the factory supplies them.";
+            SharedSettings.Clear();
+            foreach (var (key, value) in Ofs.Core.Compare.FactoryComparison.Flattened(model.Root.Get("blueprint"), "extends"))
+            {
+                SharedSettings.Add(new SettingRow(key, value, "", true));
+            }
+
+            OnPropertyChanged(nameof(HasSharedSettings));
             Graph = null;
             Scope = null;
             Breadcrumbs.Clear();
+            Legend.Clear();
             Inspector.Show(null, null);
             return;
         }
+
+        SharedSettings.Clear();
+        OnPropertyChanged(nameof(HasSharedSettings));
 
         var scope = bp.AllScopes().FirstOrDefault(s => s.Path.SequenceEqual(_scopePath)) ?? bp.Root;
         _scopePath = scope.Path;
@@ -123,85 +144,12 @@ public sealed partial class BlueprintViewModel : ObservableObject
         var gates = scope.Stages.Sum(s => s.Gates.Count);
         ScopeSummary = $"{scope.Stages.Count} stages · {gates} {(gates == 1 ? "gate" : "gates")} · led by {scope.Worker ?? "?"}";
 
-        Graph = BuildGraph(scope, _host.Analysis!);
+        Graph = GraphBuilder.Build(scope, _host.Palette, OpenScopeCommand, _host.Analysis!.For("factory.yaml").ToList());
         var keep = SelectedId;
         if (keep is not null && !Graph.Nodes.ContainsKey(keep)) keep = null;
         SelectedId = null;
         SelectedId = keep;
         if (keep is null) Inspector.Show(scope, null);
-    }
-
-    private BlueprintGraph BuildGraph(BlueprintScope scope, AnalysisResult analysis)
-    {
-        var layout = BlueprintLayout.Compute(scope);
-        var factoryDiags = analysis.For("factory.yaml").ToList();
-        var nodes = new Dictionary<string, StageNodeViewModel>(StringComparer.Ordinal);
-        foreach (var n in layout.Nodes)
-        {
-            if (n.Kind == NodeKind.Start)
-            {
-                nodes[n.Id] = new StageNodeViewModel
-                {
-                    Id = n.Id, Kind = n.Kind, Title = "Start", Glyph = Glyphs.Start,
-                    WorkerText = scope.Worker, WorkerBrush = _host.Palette.BrushFor(scope.Worker),
-                };
-                continue;
-            }
-
-            if (n.Kind == NodeKind.End)
-            {
-                nodes[n.Id] = new StageNodeViewModel { Id = n.Id, Kind = n.Kind, Title = "End", Glyph = Glyphs.End };
-                continue;
-            }
-
-            var st = n.Stage!;
-            var chips = new List<ChipViewModel>();
-            foreach (var g in st.Gates)
-            {
-                chips.Add(new ChipViewModel(ChipKind.Gate, Glyphs.Gate, $"Gate · {BlueprintStage.Humanize(g.Name)}",
-                    g.When is null ? $"{g.Name}: always opens" : $"{g.Name}: opens when {g.When}"));
-            }
-
-            if (st.Kind == StageKind.Scope && st.Nested is not null)
-                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"Sub-workflow · {st.Nested.Stages.Count} stages", "Double-click to see the stages inside"));
-            if (st.Kind == StageKind.Imported)
-                chips.Add(new ChipViewModel(ChipKind.Shared, Glyphs.Import, $"extends {st.Extends}"));
-            if (st.PromptFile is { } pf)
-                chips.Add(new ChipViewModel(ChipKind.File, Glyphs.Document, pf));
-
-            var errors = factoryDiags.Count(d => d.Severity == Severity.Error && DiagnosticMatch.Stage(d, st.Name));
-            var worker = st.Kind == StageKind.Imported ? null : st.Worker;
-            nodes[n.Id] = new StageNodeViewModel
-            {
-                Id = n.Id,
-                Kind = n.Kind,
-                Stage = st,
-                Title = st.Title,
-                Key = st.DisplayName is null && st.Title.Equals(st.Name, StringComparison.OrdinalIgnoreCase) ? null : st.Name,
-                Glyph = st.Kind switch { StageKind.Scope => Glyphs.Scope, StageKind.Imported => Glyphs.Import, _ => Glyphs.Worker },
-                WorkerText = worker,
-                WorkerBrush = _host.Palette.BrushFor(worker),
-                WorkerTint = _host.Palette.TintFor(worker),
-                ModeText = st.Kind != StageKind.Leaf ? (st.Kind == StageKind.Scope ? "leads sub-workflow" : null) : st.RunsInline ? "inline" : "child run",
-                Chips = chips,
-                ErrorCount = errors,
-                OpenScopeCommand = st.Kind == StageKind.Scope ? OpenScopeCommand : null,
-            };
-        }
-
-        var labels = new Dictionary<LayoutEdge, EdgeLabelViewModel>();
-        foreach (var e in layout.Edges.Where(e => e.LabelAt is not null))
-        {
-            labels[e] = new EdgeLabelViewModel
-            {
-                Text = e.When ?? "",
-                Order = e.Order,
-                IsLoop = e.Style == EdgeStyle.Loop,
-                Tooltip = $"{e.Order}. {e.When}\n→ {(e.To.Kind == NodeKind.End ? "end" : e.To.Id)}",
-            };
-        }
-
-        return new BlueprintGraph { Layout = layout, Nodes = nodes, Labels = labels };
     }
 
     [RelayCommand]

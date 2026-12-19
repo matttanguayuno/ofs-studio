@@ -1,0 +1,66 @@
+<UserControl x:Class="OfsStudio.Views.GitHubOpenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OfsStudio.ViewModels">
+  <StackPanel Width="440" Spacing="14">
+    <!-- Step 1: which repository -->
+    <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.IsEnteringLink, Mode=OneWay}">
+      <StackPanel Spacing="6">
+        <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Repository or link" />
+        <TextBox x:Name="LinkBox"
+                 PlaceholderText="owner/repo, or a link to a folder, branch or pull request"
+                 Style="{StaticResource CompactTextBoxStyle}"
+                 Text="{x:Bind ViewModel.Link, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                 AutomationProperties.Name="Repository or link" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap"
+                   Text="For example warpdotdev/warp-factory-examples, or a github.com link copied from the browser." />
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Token (only for private repositories)" />
+        <PasswordBox x:Name="TokenBox"
+                     PlaceholderText="github_pat_…"
+                     Style="{StaticResource CompactPasswordBoxStyle}"
+                     Password="{x:Bind ViewModel.Token, Mode=TwoWay}"
+                     IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                     AutomationProperties.Name="GitHub token" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap"
+                   Text="A token that can read the repository's contents. It is kept only while this page is open, and is sent only to GitHub." />
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Step 2: which factory -->
+    <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.IsPickingFactory, Mode=OneWay}">
+      <TextBlock Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.PickTitle, Mode=OneWay}" TextWrapping="Wrap" />
+      <ListView MaxHeight="300"
+                BorderBrush="{ThemeResource OutlineVariantBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ItemsSource="{x:Bind ViewModel.Factories}"
+                SelectedItem="{x:Bind ViewModel.SelectedFactory, Mode=TwoWay}"
+                SelectionMode="Single"
+                AutomationProperties.Name="Factories in this repository">
+        <ListView.ItemTemplate>
+          <DataTemplate x:DataType="vm:FactoryChoice">
+            <StackPanel Padding="8,7,8,7">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock FontWeight="SemiBold" Style="{StaticResource BodyMedium}" Text="{x:Bind Label}" />
+                <Border Padding="6,1,6,1" VerticalAlignment="Center" Background="{ThemeResource DiffChangedTintBrush}" CornerRadius="8" Visibility="{x:Bind IsChanged}">
+                  <TextBlock Foreground="{ThemeResource DiffChangedBrush}" Style="{StaticResource LabelSmall}" Text="{x:Bind ChangedNote}" />
+                </Border>
+              </StackPanel>
+              <TextBlock Style="{StaticResource CodeTextStyle}" Text="{x:Bind Detail}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListView.ItemTemplate>
+      </ListView>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind ViewModel.HasProgress, Mode=OneWay}">
+      <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+      <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.Progress, Mode=OneWay}" />
+    </StackPanel>
+    <TextBlock Foreground="{ThemeResource ErrorBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.Error, Mode=OneWay}" TextWrapping="Wrap"
+               Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+  </StackPanel>
+</UserControl>

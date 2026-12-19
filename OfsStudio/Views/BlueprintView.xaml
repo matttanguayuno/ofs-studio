@@ -103,6 +103,27 @@
         </Border>
         <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" />
         <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}" TextAlignment="Center" TextWrapping="Wrap" />
+        <!-- A shared blueprint: what this factory sets on it. -->
+        <Border Margin="0,8,0,0" Padding="16,12,16,14" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="10"
+                Visibility="{x:Bind ViewModel.HasSharedSettings, Mode=OneWay}">
+          <StackPanel Spacing="8">
+            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="THIS FACTORY SETS" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.SharedSettings, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingRow">
+                  <Grid Margin="0,3,0,3" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource CodeTextStyle}" Text="{x:Bind Setting}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Foreground="{ThemeResource OnSurfaceBrush}" Style="{StaticResource CodeTextStyle}" Text="{x:Bind Value}" TextWrapping="Wrap" MaxWidth="220" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
         <Button HorizontalAlignment="Center" Command="{x:Bind ViewModel.CreateBlueprintCommand, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.CanCreateBlueprint, Mode=OneWay}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon FontSize="13" Glyph="&#xE710;" />

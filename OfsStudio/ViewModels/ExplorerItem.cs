@@ -6,6 +6,7 @@ public enum ExplorerKind
 {
     Overview,
     Blueprint,
+    Changes,
     Header,
     File,
 }

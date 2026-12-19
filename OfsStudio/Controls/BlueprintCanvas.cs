@@ -82,6 +82,16 @@ public sealed partial class BlueprintCanvas : UserControl
         set => SetValue(SelectedIdProperty, value);
     }
 
+    public static readonly DependencyProperty IsReadOnlyProperty = DependencyProperty.Register(
+        nameof(IsReadOnly), typeof(bool), typeof(BlueprintCanvas), new PropertyMetadata(false, (d, _) => ((BlueprintCanvas)d).Redraw()));
+
+    /// <summary>No adding, connecting, renaming or worker menu: used for comparisons.</summary>
+    public bool IsReadOnly
+    {
+        get => (bool)GetValue(IsReadOnlyProperty);
+        set => SetValue(IsReadOnlyProperty, value);
+    }
+
     public double Zoom => _scroll.ZoomFactor;
 
     public void ZoomIn() => ZoomTo(_scroll.ZoomFactor * 1.2);
@@ -163,7 +173,10 @@ public sealed partial class BlueprintCanvas : UserControl
         var edgeBrush = WorkerPalette.Resource("EdgeBrush");
         foreach (var e in layout.Edges)
         {
-            var (line, arrow) = EdgeShapes(e, edgeBrush, ox, oy);
+            var mark = DiffOf(e);
+            var (line, arrow) = EdgeShapes(e, mark == DiffMark.None ? edgeBrush : WorkerPalette.Resource(DiffMarks.BrushKey(mark)), ox, oy);
+            if (mark == DiffMark.Removed) line.StrokeDashArray = [5, 3];
+            if (mark != DiffMark.None) line.StrokeThickness = 2;
             _surface.Children.Add(line);
             _surface.Children.Add(arrow);
             _edgeShapes[e] = (line, arrow);
@@ -193,14 +206,14 @@ public sealed partial class BlueprintCanvas : UserControl
                 args.Handled = true;
                 SetSelected(id);
                 Focus(FocusState.Pointer);
-                if (vm.Stage is not null && WorkerRowAt(args.OriginalSource, view) is { } row) ShowWorkerMenu(id, row);
+                if (!IsReadOnly && vm.Stage is not null && WorkerRowAt(args.OriginalSource, view) is { } row) ShowWorkerMenu(id, row);
             };
             view.DoubleTapped += (_, args) =>
             {
                 args.Handled = true;
-                if (WorkerRowAt(args.OriginalSource, view) is not null) return;
+                if (!IsReadOnly && WorkerRowAt(args.OriginalSource, view) is not null) return;
                 if (vm.IsScope) vm.OpenScopeCommand?.Execute(vm.Stage!.Name);
-                else if (vm.Stage is not null) BeginRename(id);
+                else if (vm.Stage is not null && !IsReadOnly) BeginRename(id);
             };
             view.PointerPressed += (_, args) => args.Handled = true;
             view.PointerEntered += (_, _) => OnNodeHover(id, true);
@@ -238,7 +251,7 @@ public sealed partial class BlueprintCanvas : UserControl
             view.DoubleTapped += (_, args) =>
             {
                 args.Handled = true;
-                BeginConditionEdit(labelEdge);
+                if (!IsReadOnly) BeginConditionEdit(labelEdge);
             };
             view.PointerPressed += (_, args) => args.Handled = true;
             _surface.Children.Add(view);
@@ -248,6 +261,8 @@ public sealed partial class BlueprintCanvas : UserControl
         AddEditingAdorners();
         UpdateHighlights();
     }
+
+    private DiffMark DiffOf(LayoutEdge e) => _graph?.EdgeDiffs.GetValueOrDefault(e) ?? DiffMark.None;
 
     private void SetSelected(string? id)
     {
@@ -343,6 +358,14 @@ public sealed partial class BlueprintCanvas : UserControl
         foreach (var (edge, (line, arrow)) in _edgeShapes)
         {
             var hit = selected is not null && (edge.From.Id == selected || edge.To.Id == selected);
+            var mark = DiffOf(edge);
+            if (mark != DiffMark.None)
+            {
+                // Changed paths keep their color; the ones around the selection get thicker.
+                line.StrokeThickness = hit ? 3 : 2;
+                continue;
+            }
+
             var brush = selected is null ? normal : hit ? strong : dim;
             line.Stroke = brush;
             arrow.Fill = brush;

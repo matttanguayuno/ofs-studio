@@ -12,6 +12,11 @@ public sealed partial class MainPage : Page
         ViewModel = new MainViewModel();
         InitializeComponent();
         ViewModel.ConfirmDiscardAsync = ConfirmDiscardAsync;
+        ViewModel.ShowGitHubDialogAsync = ShowGitHubDialogAsync;
+        ViewModel.SwitchBranchPicker.Picked += () => BranchFlyout.Hide();
+        ViewModel.ComparePicker.Picked += () => CompareFlyout.Hide();
+        BranchFlyout.Opened += (_, _) => BranchList.FocusFilter();
+        CompareFlyout.Opened += (_, _) => CompareList.FocusFilter();
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.IsStatusError)) UpdateStatusColor();
@@ -73,6 +78,34 @@ public sealed partial class MainPage : Page
     private void UpdateStatusColor()
     {
         StatusText.Foreground = Services.WorkerPalette.Resource(ViewModel.IsStatusError ? "ErrorBrush" : "OnSurfaceVariantBrush");
+    }
+
+    /// <summary>
+    /// The "Open from GitHub" dialog. Open runs <paramref name="next"/> and keeps the dialog up (with its progress or
+    /// error) until a factory is open.
+    /// </summary>
+    private async Task ShowGitHubDialogAsync(GitHubOpenViewModel model, Func<GitHubOpenViewModel, Task<bool>> next)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Open from GitHub",
+            Content = new Views.GitHubOpenView(model),
+            PrimaryButtonText = "Open",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+        dialog.PrimaryButtonClick += async (_, e) =>
+        {
+            e.Cancel = true;
+            if (model.IsBusy) return;
+            dialog.IsPrimaryButtonEnabled = false;
+            var done = await next(model);
+            dialog.IsPrimaryButtonEnabled = true;
+            if (done) dialog.Hide();
+            else if (model.IsPickingFactory) dialog.PrimaryButtonText = "Open this factory";
+        };
+        await dialog.ShowAsync();
     }
 
     private async Task<bool> ConfirmDiscardAsync(string message)

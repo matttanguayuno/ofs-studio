@@ -33,6 +33,12 @@
       <SolidColorBrush x:Key="SelectionTintBrush" Color="#E4EAFB" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#FBFBFD" />
       <SolidColorBrush x:Key="NodeShadowBrush" Color="#14182A3D" />
+      <SolidColorBrush x:Key="DiffAddedBrush" Color="#14866D" />
+      <SolidColorBrush x:Key="DiffAddedTintBrush" Color="#E3F5EE" />
+      <SolidColorBrush x:Key="DiffRemovedBrush" Color="#C4291C" />
+      <SolidColorBrush x:Key="DiffRemovedTintBrush" Color="#FCE8E6" />
+      <SolidColorBrush x:Key="DiffChangedBrush" Color="#B06F00" />
+      <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#FFF3D6" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#7FA3FF" />
@@ -65,6 +71,12 @@
       <SolidColorBrush x:Key="SelectionTintBrush" Color="#243152" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#16181E" />
       <SolidColorBrush x:Key="NodeShadowBrush" Color="#40000000" />
+      <SolidColorBrush x:Key="DiffAddedBrush" Color="#5FD3B0" />
+      <SolidColorBrush x:Key="DiffAddedTintBrush" Color="#163A2F" />
+      <SolidColorBrush x:Key="DiffRemovedBrush" Color="#FF8A80" />
+      <SolidColorBrush x:Key="DiffRemovedTintBrush" Color="#432020" />
+      <SolidColorBrush x:Key="DiffChangedBrush" Color="#F2C14E" />
+      <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#3A3017" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="HighContrast">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#3B6FE0" />
@@ -97,6 +109,12 @@
       <SolidColorBrush x:Key="SelectionTintBrush" Color="#E4EAFB" />
       <SolidColorBrush x:Key="CodeBackgroundBrush" Color="#FBFBFD" />
       <SolidColorBrush x:Key="NodeShadowBrush" Color="#14182A3D" />
+      <SolidColorBrush x:Key="DiffAddedBrush" Color="#14866D" />
+      <SolidColorBrush x:Key="DiffAddedTintBrush" Color="#E3F5EE" />
+      <SolidColorBrush x:Key="DiffRemovedBrush" Color="#C4291C" />
+      <SolidColorBrush x:Key="DiffRemovedTintBrush" Color="#FCE8E6" />
+      <SolidColorBrush x:Key="DiffChangedBrush" Color="#B06F00" />
+      <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#FFF3D6" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -186,6 +204,75 @@
                           VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
                           HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
                           VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                          IsTabStop="False"
+                          ZoomMode="Disabled"
+                          AutomationProperties.AccessibilityView="Raw" />
+            <ContentControl x:Name="PlaceholderTextContentPresenter"
+                            Margin="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            VerticalAlignment="Top"
+                            Content="{TemplateBinding PlaceholderText}"
+                            Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                            FontSize="{TemplateBinding FontSize}"
+                            IsHitTestVisible="False"
+                            IsTabStop="False" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- The same, for a secret (the token in "Open from GitHub"). -->
+  <Style x:Key="CompactPasswordBoxStyle" TargetType="PasswordBox">
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="9,6,9,6" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="SelectionHighlightColor" Value="{ThemeResource PrimaryBrush}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="PasswordBox">
+          <Grid>
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters>
+                    <Setter Target="Root.BorderBrush" Value="{ThemeResource OutlineBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Focused">
+                  <VisualState.Setters>
+                    <Setter Target="Root.BorderBrush" Value="{ThemeResource PrimaryBrush}" />
+                    <Setter Target="FocusRing.Opacity" Value="1" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <VisualState.Setters>
+                    <Setter Target="Root.Opacity" Value="0.5" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="FocusRing"
+                    Margin="-1"
+                    BorderBrush="{ThemeResource PrimaryBrush}"
+                    BorderThickness="1"
+                    CornerRadius="7"
+                    Opacity="0" />
+            <Border x:Name="Root"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{StaticResource ControlCornerRadius}" />
+            <ScrollViewer x:Name="ContentElement"
+                          Margin="{TemplateBinding BorderThickness}"
+                          Padding="{TemplateBinding Padding}"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Hidden"
                           IsTabStop="False"
                           ZoomMode="Disabled"
                           AutomationProperties.AccessibilityView="Raw" />
@@ -356,6 +443,28 @@
     <Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
     <Setter Property="Padding" Value="6,2,6,2" />
     <Setter Property="MinHeight" Value="0" />
+  </Style>
+
+  <!-- A flyout that holds a small panel (branch lists): a card that floats over the page. -->
+  <Style x:Key="PanelFlyoutPresenterStyle" TargetType="FlyoutPresenter">
+    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,12,14,10" />
+    <Setter Property="MaxWidth" Value="440" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="FlyoutPresenter">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <!-- List items without selection chrome: selection is drawn by the item template. -->

@@ -39,7 +39,7 @@ public static class SpecRules
         }
         else if (m.CodeForges.Count == 1)
         {
-            foreach (var repo in m.Repositories.Where(r => r.CodeForge is not null && r.CodeForge != m.CodeForges[0]))
+            foreach (var repo in m.Repositories.Where(r => r.CodeForge is not null && !string.Equals(r.CodeForge, m.CodeForges[0], StringComparison.OrdinalIgnoreCase)))
             {
                 d.Add(new(Severity.Warning, "repo-forge", $"Repository {repo.Slug} uses codeForge '{repo.CodeForge}', which is not listed in codeForges.", FactoryPath, repo.Line));
             }
@@ -76,7 +76,11 @@ public static class SpecRules
 
     private static void CheckWorkers(FactoryModel m, List<Diagnostic> d)
     {
-        var hasShared = m.Workers.Values.Any(w => w.Extends is not null) || m.Imports.Values.Any(i => i.Root.Has("workers") || i.Root.Has("bundles"));
+        // Workers can come from shared components: an extended blueprint (warp/core supplies its foreman and workers),
+        // shared workers, or imports (SPEC §5.2: "after resolving any shared components").
+        var hasShared = m.Extends.Count > 0
+            || m.Blueprint?.AllScopes().Any(s => s.Extends is not null || s.Stages.Any(st => st.Extends is not null)) == true
+            || m.Workers.Values.Any(w => w.Extends is not null) || m.Imports.Values.Any(i => i.Root.Has("workers") || i.Root.Has("bundles"));
         var foremen = m.Foremen.ToList();
         if (m.Workers.Count == 0 && !hasShared)
         {
@@ -84,9 +88,9 @@ public static class SpecRules
         }
         else if (foremen.Count == 0)
         {
-            d.Add(new(hasShared ? Severity.Warning : Severity.Error, "foreman",
+            d.Add(new(hasShared ? Severity.Info : Severity.Error, "foreman",
                 hasShared
-                    ? "No local worker declares workerRole: foreman; the foreman must come from a shared component."
+                    ? "No local worker declares workerRole: foreman; the foreman comes from a shared component."
                     : "Exactly one worker must declare workerRole: foreman (SPEC §5.2).", FactoryPath, 1));
         }
         else if (foremen.Count > 1)
@@ -119,7 +123,7 @@ public static class SpecRules
             var owner = repo.Str("owner");
             var name = repo.Str("name");
             var forge = repo.Str("codeForge");
-            var matches = m.Repositories.Where(x => x.Owner == owner && x.Name == name && (forge is null || (x.CodeForge ?? m.CodeForges.FirstOrDefault()) == forge)).ToList();
+            var matches = m.Repositories.Where(x => x.Owner == owner && x.Name == name && (forge is null || string.Equals(x.CodeForge ?? m.CodeForges.FirstOrDefault(), forge, StringComparison.OrdinalIgnoreCase))).ToList();
             if (matches.Count == 0)
                 d.Add(new(Severity.Error, "repo-missing", $"requiredRepos entry {owner}/{name} is not declared in factory.yaml repositories (SPEC §5.1).", r.Path, r.LineOf(repo)));
             else if (forge is null && matches.Select(x => x.CodeForge).Distinct().Count() > 1)

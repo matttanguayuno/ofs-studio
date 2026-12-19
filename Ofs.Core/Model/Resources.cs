@@ -46,7 +46,8 @@ public sealed record RepositoryRef(string Owner, string Name, string? CodeForge,
 
 public sealed class WorkerModel(FactoryFile file, ParsedYaml? yaml, string? body) : Resource(file, yaml, body)
 {
-    public string? DeclaredRole => Root.Str("workerRole");
+    /// <summary>Lower-cased: Warp Factories writes roles in capitals (<c>FOREMAN</c>); the 0.2.0 schema reports that separately.</summary>
+    public string? DeclaredRole => Root.Str("workerRole")?.ToLowerInvariant();
 
     public string? Extends => Root.Get("extends") switch
     {

@@ -123,6 +123,9 @@ public sealed partial class MainViewModel
             case StudioView.Document when place.FilePath is { } path && Workspace?.Get(path) is not null:
                 OpenFile(path);
                 break;
+            case StudioView.Changes when Changes.IsActive:
+                ShowChanges();
+                break;
             default:
                 ShowOverview();
                 break;

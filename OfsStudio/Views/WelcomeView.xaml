@@ -4,7 +4,7 @@
              xmlns:vm="using:OfsStudio.ViewModels"
              xmlns:conv="using:OfsStudio.Converters">
   <UserControl.Resources>
-    <!-- The two ways to start share one size, so they read as a pair. -->
+    <!-- The ways to start share one size, so they read as a set. -->
     <Style x:Key="StartButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
       <Setter Property="Width" Value="216" />
       <Setter Property="Padding" Value="18,13,18,13" />
@@ -98,6 +98,13 @@
           <StackPanel Orientation="Horizontal" Spacing="10">
             <FontIcon FontSize="15" Glyph="&#xE838;" />
             <TextBlock Text="Open your own folder" />
+          </StackPanel>
+        </Button>
+        <Button Command="{x:Bind ViewModel.OpenGitHubCommand, Mode=OneWay}" Style="{StaticResource StartButtonStyle}"
+                ToolTipService.ToolTip="A repository, a branch, a folder or a pull request on github.com">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <FontIcon FontSize="15" Glyph="&#xE753;" />
+            <TextBlock Text="Open from GitHub" />
           </StackPanel>
         </Button>
       </StackPanel>

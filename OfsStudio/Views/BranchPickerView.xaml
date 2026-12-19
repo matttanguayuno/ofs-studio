@@ -1,0 +1,38 @@
+<UserControl x:Class="OfsStudio.Views.BranchPickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:utu="using:Uno.Toolkit.UI"
+             xmlns:vm="using:OfsStudio.ViewModels">
+  <StackPanel Width="320" Spacing="8">
+    <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.Title, Mode=OneWay}" />
+    <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.Hint, Mode=OneWay}" TextWrapping="Wrap" />
+    <TextBox x:Name="FilterBox" PlaceholderText="Find a branch" Style="{StaticResource CompactTextBoxStyle}"
+             Text="{x:Bind ViewModel.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a branch" />
+    <ListView MaxHeight="340"
+              Margin="-8,0,-8,0"
+              IsItemClickEnabled="True"
+              ItemContainerStyle="{StaticResource PlainListViewItemStyle}"
+              ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
+              SelectionMode="None"
+              utu:CommandExtensions.Command="{x:Bind ViewModel.PickCommand, Mode=OneWay}"
+              AutomationProperties.Name="Branches">
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="vm:BranchItem">
+          <Grid Padding="10,7,10,7" Background="Transparent" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xF003;" />
+            <TextBlock Grid.Column="1" Style="{StaticResource BodyMedium}" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+            <Border Grid.Column="2" Padding="6,1,6,1" VerticalAlignment="Center" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="8" Visibility="{x:Bind HasNote}">
+              <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelSmall}" Text="{x:Bind Note}" />
+            </Border>
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+    <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+  </StackPanel>
+</UserControl>

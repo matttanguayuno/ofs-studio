@@ -26,4 +26,8 @@ public static class Glyphs
     public const string Warning = "\uE7BA";
     public const string Info = "\uE946";
     public const string Repo = "\uE8B7";
+    public const string Compare = "\uE8AB";
+    public const string Branch = "\uF003";
+    public const string Cloud = "\uE753";
+    public const string External = "\uE8A7";
 }

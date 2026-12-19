@@ -15,6 +15,7 @@ public enum StudioView
     Overview,
     Blueprint,
     Document,
+    Changes,
 }
 
 [Microsoft.UI.Xaml.Data.Bindable]
@@ -22,6 +23,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
 {
     private const string OverviewId = "#overview";
     private const string BlueprintId = "#blueprint";
+    private const string ChangesId = "#changes";
 
     private readonly DispatcherQueue _dispatcher;
     private readonly DispatcherQueueTimer _reanalyzeTimer;
@@ -43,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Overview = new OverviewViewModel(this);
         Blueprint = new BlueprintViewModel(this);
         Document = new DocumentViewModel(OnDocumentEdited);
+        Changes = new ChangesViewModel(this);
         foreach (var s in SampleCatalog.Samples) Samples.Add(s);
         SampleCard Card(string id, string title) => new(id, title, SampleCatalog.Samples.First(s => s.Id == id).Description, OpenSampleCommand);
         SampleCards = [Card("acme-engineering", "Full example"), Card("quickstart", "Smallest factory"), Card("needs-fixes", "See how errors look")];
@@ -56,6 +59,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     public BlueprintViewModel Blueprint { get; }
 
     public DocumentViewModel Document { get; }
+
+    public ChangesViewModel Changes { get; }
 
     public WorkerPalette Palette { get; } = new();
 
@@ -73,7 +78,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     public AnalysisResult? Analysis { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsOverview), nameof(IsBlueprint), nameof(IsDocument), nameof(HasWorkspace), nameof(IsInspectorVisible))]
+    [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsOverview), nameof(IsBlueprint), nameof(IsDocument), nameof(IsChanges), nameof(HasWorkspace), nameof(IsInspectorVisible))]
     private StudioView _view = StudioView.Welcome;
 
     public bool IsWelcome => View == StudioView.Welcome;
@@ -83,6 +88,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     public bool IsBlueprint => View == StudioView.Blueprint;
 
     public bool IsDocument => View == StudioView.Document;
+
+    public bool IsChanges => View == StudioView.Changes;
 
     public bool HasWorkspace => Workspace is not null && View != StudioView.Welcome;
 
@@ -184,6 +191,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         UndoCommand.NotifyCanExecuteChanged();
         Workspace = ws;
         SourceText = source;
+        GitHub = Origin(ws);
+        if (Changes.IsActive && Changes.Workspace != ws) Changes.Stop();
         Blueprint.ResetScope();
         Reanalyze();
         RebuildExplorer();
@@ -298,6 +307,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     {
         Workspace = null;
         Analysis = null;
+        GitHub = null;
+        Changes.Stop();
         Explorer.Clear();
         Problems.Clear();
         ErrorCount = WarningCount = InfoCount = 0;
@@ -319,6 +330,9 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
                 break;
             case ExplorerKind.Blueprint:
                 ShowBlueprint();
+                break;
+            case ExplorerKind.Changes:
+                ShowChanges();
                 break;
             case ExplorerKind.File when item.File is not null:
                 OpenFile(item.File.Path);
@@ -474,6 +488,13 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Problems.Clear();
         foreach (var d in Analysis.Diagnostics) Problems.Add(new ProblemItem(d));
 
+        if (Changes.IsActive && Changes.Workspace == ws)
+        {
+            var count = Changes.Count;
+            Changes.Update(Analysis.Model);
+            if (count != Changes.Count) RebuildExplorer();
+        }
+
         UpdateExplorerBadges();
         UpdateDirty();
         Overview.Refresh();
@@ -498,6 +519,11 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     {
         Explorer.Clear();
         if (Workspace is not { } ws) return;
+        if (Changes.IsActive)
+        {
+            Explorer.Add(new ExplorerItem(ChangesId, ExplorerKind.Changes, "Changes", Glyphs.Compare, detail: Changes.Count.ToString()));
+        }
+
         Explorer.Add(new ExplorerItem(OverviewId, ExplorerKind.Overview, "Overview", Glyphs.Overview));
         Explorer.Add(new ExplorerItem(BlueprintId, ExplorerKind.Blueprint, "Blueprint", Glyphs.Blueprint));
 
@@ -541,6 +567,13 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Section("Skills", files.Where(f => f.Kind is FileKind.Skill or FileKind.SkillAsset), label: f => f.Kind == FileKind.Skill ? f.Name ?? f.FileName : f.Path["skills/".Length..]);
         Section("Imports", files.Where(f => f.Kind == FileKind.Import), label: f => "@" + (f.Name ?? f.FileName));
         Section("Other files", files.Where(f => f.Kind == FileKind.Other), label: f => f.Path);
+        SelectExplorer(View switch
+        {
+            StudioView.Changes => ChangesId,
+            StudioView.Blueprint => BlueprintId,
+            StudioView.Document => Document.File?.Path ?? "",
+            _ => OverviewId,
+        });
         UpdateExplorerBadges();
         UpdateDirty();
     }

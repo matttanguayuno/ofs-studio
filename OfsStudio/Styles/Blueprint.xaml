@@ -55,7 +55,8 @@
       <Border Background="{ThemeResource SurfaceBrush}"
               BorderBrush="{ThemeResource OutlineVariantBrush}"
               BorderThickness="1"
-              CornerRadius="{StaticResource CardCornerRadius}">
+              CornerRadius="{StaticResource CardCornerRadius}"
+              Opacity="{Binding CardOpacity}">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="5" />
@@ -100,12 +101,12 @@
             </Grid>
             <!-- Named so the canvas can open the worker menu when this line is clicked. -->
             <StackPanel x:Name="WorkerRow" Grid.Row="1" Background="Transparent" Orientation="Horizontal" Spacing="6" Visibility="{Binding HasWorker, Converter={StaticResource BoolToVisibility}}"
-                        ToolTipService.ToolTip="Click to choose who does this stage">
+                        ToolTipService.ToolTip="{Binding WorkerTooltip}">
               <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding WorkerBrush}" />
               <TextBlock Style="{StaticResource CodeTextStyle}" Text="{Binding WorkerText}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
               <TextBlock Foreground="{ThemeResource OutlineBrush}" Style="{StaticResource BodySmall}" Text="·" Visibility="{Binding HasMode, Converter={StaticResource BoolToVisibility}}" />
               <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{Binding ModeText}" Visibility="{Binding HasMode, Converter={StaticResource BoolToVisibility}}" />
-              <FontIcon VerticalAlignment="Center" FontSize="8" Foreground="{ThemeResource OutlineBrush}" Glyph="&#xE70D;" />
+              <FontIcon VerticalAlignment="Center" FontSize="8" Foreground="{ThemeResource OutlineBrush}" Glyph="&#xE70D;" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
             <ItemsControl Grid.Row="2"
                           ItemTemplate="{StaticResource StageChipTemplate}"
@@ -119,6 +120,13 @@
             </ItemsControl>
           </Grid>
         </Grid>
+      </Border>
+      <!-- On a comparison: an outline and a tag saying what happened to this stage. -->
+      <Border BorderBrush="{Binding DiffBrush}" BorderThickness="2" CornerRadius="{StaticResource CardCornerRadius}" IsHitTestVisible="False"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" />
+      <Border Margin="12,-10,0,0" Padding="7,1,7,1" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding DiffBrush}" CornerRadius="9" IsHitTestVisible="False"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="{Binding DiffText}" />
       </Border>
     </Grid>
   </DataTemplate>
@@ -148,10 +156,18 @@
           <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelLarge}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="120" />
         </StackPanel>
       </Border>
+      <!-- On a comparison, Start is marked when the worker leading this level changed. -->
+      <Border Margin="-3" BorderBrush="{Binding DiffBrush}" BorderThickness="2" CornerRadius="25" IsHitTestVisible="False"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" />
+      <Border Margin="0,-12,0,0" Padding="7,1,7,1" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{Binding DiffBrush}" CornerRadius="9"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" ToolTipService.ToolTip="The worker that leads this level changed">
+        <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="Lead changed" />
+      </Border>
     </Grid>
   </DataTemplate>
 
   <DataTemplate x:Key="EdgeLabelTemplate">
+    <Grid>
     <Border Height="24"
             Padding="3,0,10,0"
             Background="{ThemeResource SurfaceBrush}"
@@ -170,5 +186,9 @@
                    TextTrimming="CharacterEllipsis" />
       </StackPanel>
     </Border>
+    <!-- On a comparison: the color of the change (new, removed, or a different condition). -->
+    <Border BorderBrush="{Binding DiffBrush}" BorderThickness="2" CornerRadius="12" IsHitTestVisible="False"
+            Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" />
+    </Grid>
   </DataTemplate>
 </ResourceDictionary>

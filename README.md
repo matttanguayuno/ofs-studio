@@ -10,7 +10,17 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ## What it does
 
-**Open a factory.** The start page has two buttons, **Start from scratch** and **Open your own folder** (pick the folder that contains `factory.yaml`), and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. The Samples menu in the top bar lists them too. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
+**Open a factory.** The start page has three buttons, **Start from scratch**, **Open your own folder** (pick the folder that contains `factory.yaml`) and **Open from GitHub**, and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. The Samples menu in the top bar lists them too. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
+
+**Open from GitHub.** Paste `owner/repo`, or any github.com link to a repository, a branch, a folder, a file or a pull request. When the repository holds several factories, you pick one; the ones that a branch or pull request changes are listed first (and a pull request that changes a single factory opens it directly). In the top bar, the branch button switches the same factory folder to another branch, and the arrow opens it on github.com. Edits stay in the app until you save a copy to a folder. Private repositories need a token that can read the repository's contents: it is kept only while the page is open, and is sent only to GitHub.
+
+**Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. You get:
+
+- a list of changes, grouped as Blueprint, Workers, Automations, Runners, Scorers, Webhooks, Skills, Benchmarks, Imports, Settings and Other files;
+- the blueprint with every change marked: new stages and paths in green, removed ones in red (faded, dashed), changed ones in amber. Click a stage to see each field before and after; double-click a sub-workflow to see what changed inside it;
+- the changed lines of any file, with a few lines around them.
+
+![Comparing a pull request with main](docs/screenshots/compare.png)
 
 **Back.** Every move between pages, files and diagram levels is remembered: the arrow in the top bar, the browser's Back button and Alt+Left go back one step.
 
@@ -25,6 +35,8 @@ The goal is to find out what first-class OFS support could look like in a design
 - disconnected stages, such as ones entered only by an automation, are still drawn.
 
 Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back, take you up again.
+
+A blueprint that `extends` a shared one (such as Warp's `warp/core@^1`) cannot be drawn, since its stages are not in the repository: the Blueprint page says so and lists what the factory sets on it.
 
 **Editing on the diagram.** Select a stage and:
 
@@ -65,9 +77,9 @@ Every edit, on the diagram or in the inspector, is a surgical text edit of `fact
 
 | Project | What it holds |
 |---|---|
-| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – layered layout and edge routing<br>• `Editing` – comment-preserving YAML edits<br>• `Samples` |
+| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – layered layout and edge routing<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout. |
-| `OfsStudio.Tests` | 29 tests for the analyzer, effective settings, layout and editor. The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 61 tests for the analyzer, effective settings, layout, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 
@@ -111,10 +123,11 @@ On desktop, a folder passed as the first argument is opened at startup. For demo
 
 ## Notes and limitations
 
-- **Spec version.** Only OFS 0.2.0 is validated. Trees that declare another `schemaVersion`, such as Warp's runtime format `v1alpha1` used in `warp-factory-examples`, open with a warning: schema validation is skipped and structural checks still run.
+- **Spec version.** Only OFS 0.2.0 is validated. Trees that declare another `schemaVersion`, such as Warp's runtime format `v1alpha1` used in `warp-factory-examples`, open with a warning: schema validation is skipped and structural checks still run. Warp's capitalized values (`workerRole: FOREMAN`, `codeForge: GITHUB`) are accepted, and a foreman that comes from a shared blueprint is not reported as missing.
 - **Shared components are not resolved.** `extends` and `imports` that point to other repositories are not fetched. Imported stages are shown as opaque nodes, and references to imported workers or runners are accepted without being checked.
-- **Partial structured editing.** Fields such as `staffing`, `params`, `gateOverrides` and hooks are only editable as text. Edges are edited in the inspector, not by dragging on the canvas.
+- **Partial structured editing.** Fields such as `staffing`, `params`, `gateOverrides` and hooks are only editable as text.
 - **Plain text editor.** There is no syntax highlighting or completion. A real editor (Monaco in the browser, or a native one) would be the next step.
+- **GitHub limits.** Without a token, GitHub allows 60 API requests an hour; opening a factory takes about four, and file contents come from `raw.githubusercontent.com`, which does not count. Files over 1 MB, binary files and anything past 600 files are skipped. Saving to GitHub (commits, pull requests) is not supported: save a copy to a folder instead.
 - **Save is additive.** Save writes changed and new files. It never deletes files on disk.
 - **Heuristic mapping.** Diagnostics are attached to individual stages in the inspector and on the canvas by a heuristic (matching on stage name and path). The problems list itself is exact.
 - **Warp's own tooling.** The spec repository shows a blueprint visualizer screenshot, but I did not check whether Warp ships an editor. This app does not reuse anything from Warp beyond the spec, its schemas and the documented semantics.

@@ -2,8 +2,45 @@ using System.Windows.Input;
 using Microsoft.UI.Xaml.Media;
 using Ofs.Core.Graph;
 using Ofs.Core.Model;
+using OfsStudio.Services;
 
 namespace OfsStudio.ViewModels;
+
+/// <summary>How a stage or a path differs from the version it is compared with.</summary>
+public enum DiffMark
+{
+    None,
+    Added,
+    Removed,
+    Changed,
+
+    /// <summary>A sub-workflow whose own settings are the same but whose stages changed.</summary>
+    ChangedInside,
+}
+
+public static class DiffMarks
+{
+    public static string BrushKey(DiffMark mark) => mark switch
+    {
+        DiffMark.Added => "DiffAddedBrush",
+        DiffMark.Removed => "DiffRemovedBrush",
+        _ => "DiffChangedBrush",
+    };
+
+    public static string TintKey(DiffMark mark) => mark switch
+    {
+        DiffMark.Added => "DiffAddedTintBrush",
+        DiffMark.Removed => "DiffRemovedTintBrush",
+        _ => "DiffChangedTintBrush",
+    };
+
+    public static DiffMark From(Ofs.Core.Compare.ChangeKind kind) => kind switch
+    {
+        Ofs.Core.Compare.ChangeKind.Added => DiffMark.Added,
+        Ofs.Core.Compare.ChangeKind.Removed => DiffMark.Removed,
+        _ => DiffMark.Changed,
+    };
+}
 
 public enum ChipKind
 {
@@ -83,6 +120,31 @@ public sealed partial class StageNodeViewModel : ObservableObject
 
     public ICommand? OpenScopeCommand { get; init; }
 
+    /// <summary>False on a comparison diagram, which cannot be edited.</summary>
+    public bool IsEditable { get; init; } = true;
+
+    public string? WorkerTooltip => IsEditable ? "Click to choose who does this stage" : null;
+
+    public DiffMark Diff { get; init; }
+
+    public bool HasDiff => Diff != DiffMark.None;
+
+    public string DiffText => Diff switch
+    {
+        DiffMark.Added => "New",
+        DiffMark.Removed => "Removed",
+        DiffMark.Changed => "Changed",
+        DiffMark.ChangedInside => "Changed inside",
+        _ => "",
+    };
+
+    public Brush? DiffBrush => HasDiff ? WorkerPalette.Resource(DiffMarks.BrushKey(Diff)) : null;
+
+    public Brush? DiffTint => HasDiff ? WorkerPalette.Resource(DiffMarks.TintKey(Diff)) : null;
+
+    /// <summary>A removed stage is drawn faded.</summary>
+    public double CardOpacity => Diff == DiffMark.Removed ? 0.55 : 1;
+
     [ObservableProperty]
     private bool _isSelected;
 }
@@ -100,6 +162,12 @@ public sealed partial class EdgeLabelViewModel : ObservableObject
 
     public string Tooltip { get; init; } = "";
 
+    public DiffMark Diff { get; init; }
+
+    public bool HasDiff => Diff != DiffMark.None;
+
+    public Brush? DiffBrush => HasDiff ? WorkerPalette.Resource(DiffMarks.BrushKey(Diff)) : null;
+
     [ObservableProperty]
     private bool _isHighlighted;
 }
@@ -112,6 +180,9 @@ public sealed class BlueprintGraph
     public IReadOnlyDictionary<string, StageNodeViewModel> Nodes { get; init; } = new Dictionary<string, StageNodeViewModel>();
 
     public IReadOnlyDictionary<LayoutEdge, EdgeLabelViewModel> Labels { get; init; } = new Dictionary<LayoutEdge, EdgeLabelViewModel>();
+
+    /// <summary>On a comparison diagram: the paths that were added, removed or changed.</summary>
+    public IReadOnlyDictionary<LayoutEdge, DiffMark> EdgeDiffs { get; init; } = new Dictionary<LayoutEdge, DiffMark>();
 }
 
 [Microsoft.UI.Xaml.Data.Bindable]
