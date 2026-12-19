@@ -1,40 +1,113 @@
+using System.ComponentModel;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml.Automation;
 using OfsStudio.ViewModels;
 
 namespace OfsStudio.Views;
 
 public sealed partial class OverviewView : UserControl
 {
+    private OverviewViewModel? _hooked;
+
     public OverviewView()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) => Bindings.Update();
+        DataContextChanged += (_, _) => Hook();
         SizeChanged += (_, e) => Arrange(e.NewSize.Width);
+        Map.OpenRequested += (_, path) => ViewModel?.OpenCommand.Execute(path);
     }
 
     public OverviewViewModel? ViewModel => DataContext as OverviewViewModel;
 
-    // Runners and repositories sit side by side, and stack on narrow screens.
+    private void Hook()
+    {
+        if (_hooked is not null) _hooked.PropertyChanged -= OnViewModelChanged;
+        _hooked = ViewModel;
+        if (_hooked is not null) _hooked.PropertyChanged += OnViewModelChanged;
+        Bindings.Update();
+        ShowMap();
+        BuildAlso();
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OverviewViewModel.Map)) ShowMap();
+        else if (e.PropertyName == nameof(OverviewViewModel.Also)) BuildAlso();
+    }
+
+    private void ShowMap()
+    {
+        if (ViewModel is { } vm) Map.Show(vm.Model, vm.Map, vm.Palette);
+    }
+
+    /// <summary>"Also in this factory": the blueprint, then a pill per kind of part the map does not draw.</summary>
+    private void BuildAlso()
+    {
+        AlsoRow.Children.Clear();
+        if (ViewModel is not { } vm || vm.Also.Count == 0) return;
+        AlsoRow.Children.Add(new TextBlock
+        {
+            Text = "Also in this factory",
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 4, 0),
+            Style = (Style)Application.Current.Resources["BodyMedium"],
+        });
+
+        foreach (var item in vm.Also)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var accent = item.IsBlueprint && vm.Model?.Blueprint is not null;
+            var fg = accent ? (Brush)Application.Current.Resources["PrimaryBrush"] : (Brush)Application.Current.Resources["OnSurfaceVariantBrush"];
+            row.Children.Add(new FontIcon { Glyph = item.Glyph, FontSize = 13, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = item.Label, FontSize = 13, Foreground = accent ? fg : (Brush)Application.Current.Resources["OnSurfaceBrush"], FontWeight = accent ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new FontIcon { Glyph = item.IsBlueprint ? "\uE72A" : "\uE70D", FontSize = 10, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
+
+            var button = new Button
+            {
+                Style = (Style)Application.Current.Resources["MapNodeButtonStyle"],
+                Content = row,
+                CornerRadius = new CornerRadius(17),
+                Padding = new Thickness(14, 7, 14, 8),
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            if (accent)
+            {
+                button.Background = (Brush)Application.Current.Resources["SelectionTintBrush"];
+                button.BorderBrush = (Brush)Application.Current.Resources["SelectionTintBrush"];
+            }
+
+            AutomationProperties.SetName(button, item.Label);
+            button.Click += (_, _) => OnAlsoClick(button, item);
+            AlsoRow.Children.Add(button);
+        }
+    }
+
+    private void OnAlsoClick(Button button, AlsoItem item)
+    {
+        if (ViewModel is not { } vm) return;
+        if (item.IsBlueprint)
+        {
+            vm.OpenBlueprintCommand.Execute(null);
+            return;
+        }
+
+        var flyout = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        foreach (var entry in item.Entries)
+        {
+            var menuItem = new MenuFlyoutItem { Text = entry.Detail is { } d ? $"{entry.Title}  ·  {d}" : entry.Title };
+            var path = entry.Path;
+            menuItem.Click += (_, _) => vm.OpenCommand.Execute(path);
+            flyout.Items.Add(menuItem);
+        }
+
+        flyout.ShowAt(button);
+    }
+
+    // Narrow screens get tighter page margins.
     private void Arrange(double width)
     {
-        var stacked = width < 760;
-        if (MachinesRow.RowDefinitions.Count == 0)
-        {
-            MachinesRow.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            MachinesRow.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        }
-        Grid.SetRow(RepositoriesSection, stacked ? 1 : 0);
-        Grid.SetColumn(RepositoriesSection, stacked ? 0 : 1);
-        MachinesRow.ColumnDefinitions[1].Width = stacked ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        MachinesRow.ColumnSpacing = stacked ? 0 : 32;
-
-        // The blueprint card puts its button under the text when there is no room beside it.
         var narrow = width < 640;
-        Grid.SetRow(BlueprintButton, narrow ? 1 : 0);
-        Grid.SetColumn(BlueprintButton, narrow ? 0 : 1);
-        BlueprintButton.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
-        BlueprintButton.Margin = narrow ? new Thickness(52, 0, 0, 0) : new Thickness(0);
-        BlueprintCard.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : GridLength.Auto;
-        BlueprintCard.ColumnSpacing = narrow ? 0 : 20;
-        PageContent.Padding = narrow ? new Thickness(20, 24, 20, 40) : new Thickness(40, 32, 40, 56);
+        PageContent.Padding = narrow ? new Thickness(16, 20, 16, 40) : new Thickness(40, 32, 40, 56);
     }
 }
