@@ -1,0 +1,62 @@
+# Build and check on every platform: the implementer makes the change, then a verifier on
+# each machine runs the app and checks it. A failed check sends the work back.
+#
+# Put it inside your own blueprint as one stage:
+#
+#   stages:
+#     build:
+#       extends: uno/build-and-check
+#       to: review
+#
+# app-factory.yaml repeats these stages inside its "change" stage. Keep the two in step.
+worker: implementer
+start:
+  to: make-change
+stages:
+  make-change:
+    displayName: Make the change
+    worker: implementer
+    outputs: Draft pull request URL and what changed.
+    prompt: >-
+      Make the change following Uno Platform practices: search Uno's
+      documentation before using an API you are not sure of, build and run the
+      desktop version to see it, then open a draft pull request. When a check
+      sends failures back, fix the cause shown in its screenshots and visual
+      tree, not only the symptom.
+    to: check-desktop-web
+  check-desktop-web:
+    displayName: Check desktop & web
+    worker: verifier
+    outputs: Pass or fail for each acceptance criterion, with before and after screenshots.
+    prompt: >-
+      Run the desktop (net10.0-desktop) and WebAssembly (net10.0-browserwasm)
+      versions with the uno-app-checks skill and check each acceptance criterion.
+    to:
+      - stage: make-change
+        when: A check failed. Send the failures and screenshots back.
+      - stage: check-ios
+        when: Every check passed on desktop and WebAssembly.
+  check-ios:
+    displayName: Check iOS
+    worker: ios-verifier
+    outputs: Pass or fail for each acceptance criterion, with before and after screenshots.
+    prompt: >-
+      Run the iOS version (net10.0-ios) in the simulator with the uno-app-checks
+      skill and check each acceptance criterion.
+    to:
+      - stage: make-change
+        when: A check failed. Send the failures and screenshots back.
+      - stage: check-windows
+        when: Every check passed on iOS.
+  check-windows:
+    displayName: Check Windows
+    worker: windows-verifier
+    outputs: Pass or fail for each acceptance criterion, with before and after screenshots.
+    prompt: >-
+      Run the Windows version with the uno-app-checks skill and check each
+      acceptance criterion.
+    to:
+      - stage: make-change
+        when: A check failed. Send the failures and screenshots back.
+      - stage: end
+        when: Every check passed on Windows.

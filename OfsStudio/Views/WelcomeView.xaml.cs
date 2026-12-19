@@ -17,6 +17,7 @@ public sealed partial class WelcomeView : UserControl
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         StartButtons.Orientation = e.NewSize.Width < 760 ? Orientation.Vertical : Orientation.Horizontal;
+        StartLinks.Orientation = e.NewSize.Width < 760 ? Orientation.Vertical : Orientation.Horizontal;
         SampleGrid.MaximumRowsOrColumns = e.NewSize.Width >= 1100 ? 4 : 2;
     }
 }

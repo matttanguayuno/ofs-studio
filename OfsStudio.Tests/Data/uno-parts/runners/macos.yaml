@@ -1,0 +1,12 @@
+description: macOS with Xcode and the .NET SDK. Builds the iOS version and runs it in the simulator.
+instanceShape:
+  vcpus: 8
+  memoryGb: 14
+platform:
+  os: macos
+  arch: aarch64
+  mac:
+    version: "15"
+setupCommands:
+  - dotnet workload install ios
+  - dotnet tool install --global Uno.DevServer

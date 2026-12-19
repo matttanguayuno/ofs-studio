@@ -132,6 +132,7 @@ public class GitHubTests
         var ex = (await act.Should().ThrowAsync<GitHubException>()).Which;
         ex.Message.Should().Contain("60 requests an hour");
         ex.TokenMightHelp.Should().BeTrue();
+        ex.IsRateLimited.Should().BeTrue();
     }
 
     [Test]

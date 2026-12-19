@@ -223,7 +223,8 @@ public sealed partial class MainViewModel
         if (place.Workspace is null)
         {
             ClearWorkspace();
-            if (place.View == StudioView.Learn) View = StudioView.Learn;
+            if (place.View is StudioView.Learn or StudioView.Parts) View = place.View;
+            if (place.View == StudioView.Parts) EnsurePartsLoading();
             return;
         }
 
@@ -232,6 +233,10 @@ public sealed partial class MainViewModel
         {
             case StudioView.Learn:
                 View = StudioView.Learn;
+                break;
+            case StudioView.Parts:
+                View = StudioView.Parts;
+                EnsurePartsLoading();
                 break;
             case StudioView.Blueprint:
                 Blueprint.ShowScope(place.ScopePath);

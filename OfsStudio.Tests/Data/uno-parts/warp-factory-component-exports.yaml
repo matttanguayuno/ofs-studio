@@ -1,0 +1,38 @@
+# What this repository offers. A factory picks one or more bundles in its imports/<alias>.yaml file.
+schemaVersion: "0.2.0"
+displayName: Uno Platform factory components
+x-description: Ready-made parts for AI factories that work on Uno Platform apps.
+
+bundles:
+  # The whole flow: triage, build and check on every platform, a person's visual review, handoff.
+  app-factory:
+    x-displayName: App factory
+    x-description: >-
+      The whole flow for UI changes. Plan the change, make it, check the app on
+      desktop, web, iOS and Windows with screenshots, and have a person approve
+      the screenshots before the pull request is ready.
+    blueprints: [app-factory]
+    workers: [foreman, implementer, verifier, ios-verifier, windows-verifier]
+    runners: [linux, macos, windows]
+    scorers: [ui-quality]
+    skills: [uno-app-checks]
+
+  # Only the build-and-check loop, to put inside a factory's own blueprint.
+  build-and-check:
+    x-displayName: Build & check
+    x-description: >-
+      Just the loop that makes a change and checks it on every platform, to put
+      inside a factory's own flow.
+    blueprints: [build-and-check]
+    workers: [implementer, verifier, ios-verifier, windows-verifier]
+    runners: [linux, macos, windows]
+    scorers: [ui-quality]
+    skills: [uno-app-checks]
+
+  # A weekly job that moves the app to the latest Uno Platform release. Needs the app-factory blueprint.
+  weekly-uno-update:
+    x-displayName: Weekly Uno update
+    x-description: >-
+      Every Monday, moves the app to the latest Uno Platform release. Use it with
+      the App factory's flow.
+    automations: [weekly-uno-update]

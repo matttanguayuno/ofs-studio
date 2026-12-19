@@ -210,6 +210,13 @@
             <TextBlock x:Name="LearnLabel" Text="How it works" />
           </StackPanel>
         </Button>
+        <Button x:Name="PartsButton" Command="{x:Bind ViewModel.ShowPartsCommand}" Style="{StaticResource GhostButtonStyle}"
+                AutomationProperties.Name="Parts library" ToolTipService.ToolTip="Ready-made parts for Uno Platform app factories">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon FontSize="14" Glyph="&#xE8F1;" />
+            <TextBlock x:Name="PartsLabel" Text="Parts" />
+          </StackPanel>
+        </Button>
         <!-- One menu for everything that opens or starts a factory. -->
         <Button x:Name="OpenButton" Style="{StaticResource GhostButtonStyle}" AutomationProperties.Name="Open or start a factory" ToolTipService.ToolTip="Open or start a factory">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -273,6 +280,9 @@
 
     <!-- How AI factories work (a page of its own, with its own top bar) -->
     <views:LearnView Grid.Row="1" DataContext="{x:Bind ViewModel}" Visibility="{x:Bind ViewModel.IsLearn, Mode=OneWay}" />
+
+    <!-- The parts library (a page of its own, with its own top bar) -->
+    <views:PartsView Grid.Row="1" DataContext="{x:Bind ViewModel}" Visibility="{x:Bind ViewModel.IsParts, Mode=OneWay}" />
 
     <!-- Workspace -->
     <Grid Grid.Row="1" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}">

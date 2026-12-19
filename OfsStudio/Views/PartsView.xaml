@@ -1,0 +1,75 @@
+<UserControl x:Class="OfsStudio.Views.PartsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    The parts library: Uno Platform's ready-made factory parts, read from GitHub. The packs and parts are built in
+    code (PartsView.xaml.cs) once the library has loaded.
+  -->
+  <Grid Background="{ThemeResource BackgroundBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- Top bar: home, and the page's name. -->
+    <Grid Height="54" Padding="14,0,14,0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Button Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand, Mode=OneWay}" Style="{StaticResource GhostButtonStyle}"
+              AutomationProperties.Name="Home" ToolTipService.ToolTip="Home">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="30" Height="30" Background="{ThemeResource PrimaryBrush}" CornerRadius="8">
+            <FontIcon FontSize="16" Foreground="{ThemeResource OnPrimaryBrush}" Glyph="&#xE81E;" />
+          </Border>
+          <TextBlock x:Name="HomeLabel" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="OFS Studio" />
+        </StackPanel>
+      </Button>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Rectangle Width="1" Height="24" Fill="{ThemeResource OutlineVariantBrush}" />
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="Parts library" />
+      </StackPanel>
+    </Grid>
+
+    <ScrollViewer x:Name="Scroller" Grid.Row="1">
+      <StackPanel x:Name="Page" MaxWidth="1060" Padding="36,40,36,72">
+        <TextBlock Style="{StaticResource DisplaySmall}" Text="Ready-made parts" TextWrapping="Wrap" />
+        <TextBlock Margin="0,12,0,0" MaxWidth="720" HorizontalAlignment="Left" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" TextWrapping="Wrap"
+                   Text="Parts for AI factories that work on Uno Platform apps. Open a pack to see it as a factory, then change it and save your own copy." />
+        <HyperlinkButton Margin="-10,8,0,0" Padding="10,6,10,6" NavigateUri="{x:Bind ViewModel.PartsSourceUrl}" ToolTipService.ToolTip="Where the parts live">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon FontSize="14" Glyph="&#xE753;" />
+            <TextBlock>
+              <Run Text="From" />
+              <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.PartsSourceLabel}" />
+            </TextBlock>
+            <FontIcon FontSize="11" Glyph="&#xE8A7;" />
+          </StackPanel>
+        </HyperlinkButton>
+
+        <!-- Reading the library -->
+        <StackPanel Margin="0,48,0,0" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="12" Visibility="{x:Bind ViewModel.IsPartsLoading, Mode=OneWay}">
+          <ProgressRing Width="22" Height="22" IsActive="{x:Bind ViewModel.IsPartsLoading, Mode=OneWay}" />
+          <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" Text="Reading the parts from GitHub…" />
+        </StackPanel>
+
+        <!-- Could not read it -->
+        <Border Margin="0,40,0,0" Padding="18,16,18,16" HorizontalAlignment="Left" MaxWidth="720" Background="{ThemeResource SurfaceBrush}"
+                BorderBrush="{ThemeResource ErrorBrush}" BorderThickness="1" CornerRadius="12" Visibility="{x:Bind ViewModel.HasPartsError, Mode=OneWay}">
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon FontSize="16" Foreground="{ThemeResource ErrorBrush}" Glyph="&#xE783;" />
+              <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="Couldn't read the parts" />
+            </StackPanel>
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.PartsError, Mode=OneWay}" TextWrapping="Wrap" />
+            <Button HorizontalAlignment="Left" Command="{x:Bind ViewModel.ReloadPartsCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" Content="Try again" />
+          </StackPanel>
+        </Border>
+
+        <!-- Packs, every part, and how to borrow them: built in code. -->
+        <StackPanel x:Name="Content" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

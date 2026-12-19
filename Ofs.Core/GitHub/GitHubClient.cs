@@ -33,6 +33,12 @@ public sealed class GitHubException(string message, bool tokenMightHelp = false,
     public bool TokenMightHelp { get; } = tokenMightHelp;
 
     public HttpStatusCode? Status { get; } = status;
+
+    /// <summary>True when GitHub's hourly request limit was reached.</summary>
+    public bool IsRateLimited { get; init; }
+
+    /// <summary>When the hourly limit resets, as a local time such as "14:05", if GitHub said.</summary>
+    public string? ResetsAt { get; init; }
 }
 
 /// <summary>
@@ -162,30 +168,62 @@ public sealed class GitHubClient
             throw new GitHubException(root.Length == 0 ? "There is no factory.yaml at the root of this repository." : $"There is no factory.yaml in {root}.");
 
         var ws = new FactoryWorkspace(displayName);
-        var texts = new string?[candidates.Count];
+        var texts = await GetTextsAsync(owner, repo, tree.CommitSha, candidates.Select(c => c.Entry).ToList(), progress, ct);
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (texts[i] is { } text) ws.Add(candidates[i].Rel, text);
+        }
+
+        return ws;
+    }
+
+    /// <summary>
+    /// Reads the text files of a commit whose paths <paramref name="include"/> accepts, keyed by path. Binary,
+    /// large and ignored files are skipped.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> GetTextFilesAsync(string owner, string repo, GitHubTree tree, Func<string, bool> include,
+        CancellationToken ct = default)
+    {
+        var entries = tree.Files
+            .Where(f => f.Size <= MaxFileBytes && include(f.Path))
+            .Where(f => s_textExtensions.Contains(System.IO.Path.GetExtension(f.Path).ToLowerInvariant()))
+            .Where(f => !f.Path.Split('/')[..^1].Any(FactoryLayout.IsIgnoredDirectory))
+            .OrderBy(f => f.Path, StringComparer.Ordinal)
+            .Take(MaxFiles)
+            .ToList();
+        var texts = await GetTextsAsync(owner, repo, tree.CommitSha, entries, null, ct);
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (texts[i] is { } text) files[entries[i].Path] = text;
+        }
+
+        return files;
+    }
+
+    /// <summary>Reads files eight at a time. A binary file comes back as null.</summary>
+    private async Task<string?[]> GetTextsAsync(string owner, string repo, string commitSha, IReadOnlyList<GitHubTreeEntry> entries,
+        IProgress<(int Done, int Total)>? progress, CancellationToken ct)
+    {
+        var texts = new string?[entries.Count];
         var done = 0;
         using var gate = new SemaphoreSlim(8);
-        var tasks = candidates.Select(async (c, i) =>
+        var tasks = entries.Select(async (entry, i) =>
         {
             await gate.WaitAsync(ct);
             try
             {
-                texts[i] = await GetFileTextAsync(owner, repo, tree.CommitSha, c.Entry, ct);
+                var text = await GetFileTextAsync(owner, repo, commitSha, entry, ct);
+                texts[i] = text.Contains('\0') ? null : text.TrimStart('\uFEFF');
             }
             finally
             {
                 gate.Release();
-                progress?.Report((Interlocked.Increment(ref done), candidates.Count));
+                progress?.Report((Interlocked.Increment(ref done), entries.Count));
             }
         });
         await Task.WhenAll(tasks);
-
-        for (var i = 0; i < candidates.Count; i++)
-        {
-            if (texts[i] is { } text && !text.Contains('\0')) ws.Add(candidates[i].Rel, text.TrimStart('\uFEFF'));
-        }
-
-        return ws;
+        return texts;
     }
 
     private async Task<string> GetFileTextAsync(string owner, string repo, string commitSha, GitHubTreeEntry entry, CancellationToken ct)
@@ -263,12 +301,13 @@ public sealed class GitHubClient
         var limited = response.Headers.TryGetValues("x-ratelimit-remaining", out var remaining) && remaining.FirstOrDefault() == "0";
         if (limited || (status == HttpStatusCode.Forbidden && message.Contains("rate limit", StringComparison.OrdinalIgnoreCase)))
         {
-            var reset = response.Headers.TryGetValues("x-ratelimit-reset", out var r) && long.TryParse(r.FirstOrDefault(), out var epoch)
-                ? $" It resets at {DateTimeOffset.FromUnixTimeSeconds(epoch).ToLocalTime():HH:mm}."
-                : "";
+            var at = response.Headers.TryGetValues("x-ratelimit-reset", out var r) && long.TryParse(r.FirstOrDefault(), out var epoch)
+                ? $"{DateTimeOffset.FromUnixTimeSeconds(epoch).ToLocalTime():HH:mm}"
+                : null;
+            var reset = at is null ? "" : $" It resets at {at}.";
             return HasToken
-                ? new GitHubException($"GitHub's request limit for this token was reached.{reset}", false, status)
-                : new GitHubException($"GitHub allows 60 requests an hour without a token, and that limit was reached.{reset} Add a token to keep going.", true, status);
+                ? new GitHubException($"GitHub's request limit for this token was reached.{reset}", false, status) { IsRateLimited = true, ResetsAt = at }
+                : new GitHubException($"GitHub allows 60 requests an hour without a token, and that limit was reached.{reset} Add a token to keep going.", true, status) { IsRateLimited = true, ResetsAt = at };
         }
 
         return status switch

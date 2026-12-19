@@ -15,6 +15,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- A copy of the Uno parts library (github.com/matttanguayuno/factory-components), for the parts library tests. -->
+    <None Include="Data\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Ofs.Core\Ofs.Core.csproj" />
   </ItemGroup>
 </Project>

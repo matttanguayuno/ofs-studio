@@ -109,12 +109,20 @@
         </Button>
       </StackPanel>
 
-      <Button Margin="0,18,0,0" HorizontalAlignment="Center" Command="{x:Bind ViewModel.ShowLearnCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon FontSize="14" Glyph="&#xE82F;" />
-          <TextBlock Text="New to AI factories? See how they work" />
-        </StackPanel>
-      </Button>
+      <StackPanel x:Name="StartLinks" Margin="0,18,0,0" HorizontalAlignment="Center" Orientation="Horizontal" Spacing="8">
+        <Button Command="{x:Bind ViewModel.ShowLearnCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon FontSize="14" Glyph="&#xE82F;" />
+            <TextBlock Text="New to AI factories? See how they work" />
+          </StackPanel>
+        </Button>
+        <Button Command="{x:Bind ViewModel.ShowPartsCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon FontSize="14" Glyph="&#xE8F1;" />
+            <TextBlock Text="Browse ready-made Uno parts" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
 
       <!-- Problems opening a folder show here, since the start page has no status bar. -->
       <TextBlock MaxWidth="640" Margin="0,16,0,0" HorizontalAlignment="Center"

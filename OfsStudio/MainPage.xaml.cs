@@ -94,7 +94,7 @@ public sealed partial class MainPage : Page
         FactorySeparator.Visibility = Shown(!compact);
         GitHubHost.Visibility = Shown(!compact);
         Badges.Visibility = Shown(!compact);
-        LearnLabel.Visibility = OpenLabel.Visibility = OpenChevron.Visibility = SaveLabel.Visibility = Shown(!compact);
+        LearnLabel.Visibility = PartsLabel.Visibility = OpenLabel.Visibility = OpenChevron.Visibility = SaveLabel.Visibility = Shown(!compact);
         SpecText.Visibility = Shown(!compact);
         TopBar.Padding = compact ? new Thickness(10, 0, 8, 0) : new Thickness(14, 0, 14, 0);
         HomeButton.Margin = compact ? new Thickness(-4, 0, 8, 0) : new Thickness(-7, 0, 14, 0);
