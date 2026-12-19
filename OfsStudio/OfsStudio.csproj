@@ -29,6 +29,15 @@
     </UnoFeatures>
   </PropertyGroup>
 
+  <!-- The browser build calls into JavaScript (Services/BrowserFolder.cs), which the interop generator needs. -->
+  <PropertyGroup Condition="$(TargetFramework.Contains('browserwasm'))">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup Condition="$(TargetFramework.Contains('browserwasm'))">
+    <!-- Loaded at startup; Uno.Sdk only embeds AppManifest.js from this folder by default. -->
+    <EmbeddedResource Include="Platforms\WebAssembly\WasmScripts\FolderUpload.js" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Ofs.Core\Ofs.Core.csproj" />
   </ItemGroup>

@@ -25,7 +25,7 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <Button Command="{x:Bind ViewModel.GoUpCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.IsNested, Mode=OneWay}" AutomationProperties.Name="Up one scope" ToolTipService.ToolTip="Up one scope">
+          <Button Command="{x:Bind ViewModel.GoUpCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.IsNested, Mode=OneWay}" AutomationProperties.Name="Up one level" ToolTipService.ToolTip="Up one level">
             <FontIcon FontSize="13" Glyph="&#xE72B;" />
           </Button>
           <ItemsControl VerticalAlignment="Center" ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay}">
@@ -89,7 +89,7 @@
 
       <!-- Hint -->
       <Border Grid.Row="1" Margin="16" Padding="10,6,10,6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="8" Visibility="{x:Bind ViewModel.HasBlueprint, Mode=OneWay}">
-        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="Click a stage to edit it · double-click a scope to open it · drag to pan · numbered labels are evaluated in order" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="Click a stage to edit it · double-click a sub-workflow to open it · drag to pan · numbered labels are checked in order" />
       </Border>
 
       <!-- Empty state -->

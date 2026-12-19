@@ -44,6 +44,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Blueprint = new BlueprintViewModel(this);
         Document = new DocumentViewModel(OnDocumentEdited);
         foreach (var s in SampleCatalog.Samples) Samples.Add(s);
+        SampleCard Card(string id, string title) => new(id, title, SampleCatalog.Samples.First(s => s.Id == id).Description, OpenSampleCommand);
+        SampleCards = [Card("acme-engineering", "Full example"), Card("quickstart", "Smallest factory"), Card("needs-fixes", "See how errors look")];
     }
 
     /// <summary>Asks the user to confirm discarding unsaved edits. Set by the page.</summary>
@@ -58,6 +60,9 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     public WorkerPalette Palette { get; } = new();
 
     public ObservableCollection<SampleInfo> Samples { get; } = [];
+
+    /// <summary>The samples as pictures on the start page.</summary>
+    public IReadOnlyList<SampleCard> SampleCards { get; }
 
     public ObservableCollection<ExplorerItem> Explorer { get; } = [];
 
@@ -170,6 +175,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         if (Environment.GetEnvironmentVariable("OFS_STUDIO_SCOPE") is { Length: > 0 } scope) Blueprint.OpenScopeCommand.Execute(scope);
         if (Environment.GetEnvironmentVariable("OFS_STUDIO_SELECT") is { Length: > 0 } sel) Blueprint.Select(sel);
         if (Environment.GetEnvironmentVariable("OFS_STUDIO_PROBLEMS") == "1") IsProblemsOpen = true;
+        ClearHistory();
     }
 
     private void Load(FactoryWorkspace ws, string source)
@@ -196,65 +202,48 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     {
         if (id is null || !await ConfirmLeaveAsync()) return;
         var info = SampleCatalog.Samples.First(s => s.Id == id);
-        Load(SampleCatalog.Load(id), $"Sample · {info.Title}");
+        Navigate(() => Load(SampleCatalog.Load(id), $"Sample · {info.Title}"));
         ShowMessage($"Opened the '{info.Title}' sample. It lives in memory: use Save to write it to a folder.");
-    }
-
-    /// <summary>Opens the full example directly in its workflow diagram (the start page's main action).</summary>
-    [RelayCommand]
-    private async Task OpenExample()
-    {
-        if (!await ConfirmLeaveAsync()) return;
-        var info = SampleCatalog.Samples.First(s => s.Id == "acme-engineering");
-        Load(SampleCatalog.Load(info.Id), $"Sample · {info.Title}");
-        ShowBlueprint();
     }
 
     [RelayCommand]
     private async Task NewFactory()
     {
         if (!await ConfirmLeaveAsync()) return;
-        Load(SampleCatalog.CreateNew("my-factory"), "New factory (unsaved)");
-        ShowBlueprint();
+        Navigate(() =>
+        {
+            Load(SampleCatalog.CreateNew("my-factory"), "New factory (unsaved)");
+            ShowBlueprint();
+        });
     }
 
     [RelayCommand]
     private async Task OpenFolder()
     {
         if (!await ConfirmLeaveAsync()) return;
-        StorageFolder? folder;
+        FactoryWorkspace? ws;
         try
         {
-            folder = await WorkspaceStorage.PickFolderAsync();
+            ws = await WorkspaceStorage.OpenAsync();
         }
         catch (Exception ex)
         {
-            ShowMessage($"Folder picker unavailable: {ex.Message}", true);
+            ShowMessage($"Could not open the folder: {ex.Message}", true);
             return;
         }
 
-        if (folder is null) return;
-        IsBusy = true;
-        try
+        if (ws is null) return;
+        if (ws.FactoryYaml is null)
         {
-            var ws = await WorkspaceStorage.LoadAsync(folder);
-            if (ws.FactoryYaml is null)
-            {
-                ShowMessage($"'{folder.Name}' has no factory.yaml at its root. Pick the directory that contains factory.yaml.", true);
-                return;
-            }
+            ShowMessage($"'{ws.DisplayName}' has no factory.yaml at its root. Pick the folder that contains factory.yaml.", true);
+            return;
+        }
 
-            Load(ws, string.IsNullOrEmpty(folder.Path) ? folder.Name : folder.Path);
-            ShowMessage($"Loaded {ws.Files.Count} files from {folder.Name}.");
-        }
-        catch (Exception ex)
-        {
-            ShowMessage($"Could not read the folder: {ex.Message}", true);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+        var where = ws.RootPath ?? ws.DisplayName;
+        Navigate(() => Load(ws, where));
+        ShowMessage(WorkspaceStorage.CanPickFolders
+            ? $"Loaded {ws.Files.Count} files from {ws.DisplayName}."
+            : $"Loaded {ws.Files.Count} files from {ws.DisplayName}. This browser can read folders but not write to them: use Chrome or Edge to save.");
     }
 
     [RelayCommand]
@@ -268,6 +257,12 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             var all = false;
             if (ws.Tag is null && ws.RootPath is null)
             {
+                if (!WorkspaceStorage.CanPickFolders)
+                {
+                    ShowMessage("This browser cannot write to folders. Open OFS Studio in Chrome or Edge to save.", true);
+                    return;
+                }
+
                 target = await WorkspaceStorage.PickFolderAsync();
                 if (target is null) return;
                 ws.Tag = target;
@@ -294,13 +289,20 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     private async Task CloseFactory()
     {
         if (!await ConfirmLeaveAsync()) return;
+        Navigate(ClearWorkspace);
+    }
+
+    private void ClearWorkspace()
+    {
         Workspace = null;
         Analysis = null;
         Explorer.Clear();
         Problems.Clear();
         ErrorCount = WarningCount = InfoCount = 0;
         IsProblemsOpen = false;
+        StatusMessage = null;
         View = StudioView.Welcome;
+        OnPropertyChanged(nameof(HasWorkspace));
     }
 
     // ---- navigation -------------------------------------------------------------------------------------------
@@ -311,8 +313,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         switch (item?.Kind)
         {
             case ExplorerKind.Overview:
-                View = StudioView.Overview;
-                SelectExplorer(OverviewId);
+                ShowOverview();
                 break;
             case ExplorerKind.Blueprint:
                 ShowBlueprint();
@@ -324,20 +325,20 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     }
 
     [RelayCommand]
-    private void ShowOverview()
+    private void ShowOverview() => Navigate(() =>
     {
         View = StudioView.Overview;
         SelectExplorer(OverviewId);
-    }
+    });
 
     [RelayCommand]
-    public void ShowBlueprint()
+    public void ShowBlueprint() => Navigate(() =>
     {
         Blueprint.Refresh();
         View = StudioView.Blueprint;
         SelectExplorer(BlueprintId);
         OnPropertyChanged(nameof(IsInspectorVisible));
-    }
+    });
 
     public void OpenFile(string path, int line = 0)
     {
@@ -348,9 +349,12 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             return;
         }
 
-        if (Document.File != file) Document.Open(file, Analysis);
-        View = StudioView.Document;
-        SelectExplorer(file.Path);
+        Navigate(() =>
+        {
+            if (Document.File != file) Document.Open(file, Analysis);
+            View = StudioView.Document;
+            SelectExplorer(file.Path);
+        });
         if (line > 0) Document.RevealLine(line);
     }
 

@@ -109,11 +109,11 @@
         <!-- Scope -->
         <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsScope, Mode=OneWay}">
           <StackPanel>
-            <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Scope worker" />
+            <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Lead worker" />
             <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Workers, Mode=OneWay}" SelectedItem="{Binding Worker, Mode=TwoWay}" AutomationProperties.Name="Scope worker" />
           </StackPanel>
           <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.ScopeStats, Mode=OneWay}" />
-          <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Select a stage on the canvas to edit it, or the Start node to change where work enters this scope." />
+          <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Select a stage on the canvas to edit it, or the Start node to change where work enters this workflow." />
         </StackPanel>
 
         <!-- Stage fields -->
@@ -171,7 +171,7 @@
           <Button HorizontalAlignment="Stretch" Command="{x:Bind ViewModel.OpenScopeCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" Visibility="{x:Bind ViewModel.IsNestedScope, Mode=OneWay}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <FontIcon FontSize="13" Glyph="&#xE8B7;" />
-              <TextBlock Text="Open nested scope" />
+              <TextBlock Text="Open sub-workflow" />
             </StackPanel>
           </Button>
         </StackPanel>

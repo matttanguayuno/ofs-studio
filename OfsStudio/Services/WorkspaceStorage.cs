@@ -12,9 +12,28 @@ public static class WorkspaceStorage
     private static readonly string[] TextExtensions =
         [".yaml", ".yml", ".md", ".json", ".txt", ".py", ".sh", ".js", ".ts", ".toml", ".cfg", ".ini", ""];
 
+    /// <summary>False in browsers without a folder picker (Firefox, Safari): folders can be read there, not written.</summary>
+    public static bool CanPickFolders =>
+#if __WASM__
+        BrowserFolder.HasFolderPicker();
+#else
+        true;
+#endif
+
+    /// <summary>Asks for a factory folder and reads it. Returns null when the user cancels.</summary>
+    public static async Task<FactoryWorkspace?> OpenAsync()
+    {
+#if __WASM__
+        if (!CanPickFolders) return await BrowserFolder.UploadAsync();
+#endif
+        var folder = await PickFolderAsync();
+        return folder is null ? null : await LoadAsync(folder);
+    }
+
     public static async Task<StorageFolder?> PickFolderAsync()
     {
-        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        // Not ComputerFolder: in the browser it becomes an empty "startIn", which Chrome rejects without showing a picker.
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
         picker.FileTypeFilter.Add("*");
 #if WINDOWS && !HAS_UNO
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);

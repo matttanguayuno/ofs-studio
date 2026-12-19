@@ -93,8 +93,9 @@
                       VerticalAlignment="Top"
                       Background="{ThemeResource ErrorBrush}"
                       CornerRadius="10"
+                      UseLayoutRounding="False"
                       Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource OnErrorBrush}" Style="{StaticResource LabelSmall}" Text="{Binding ErrorText}" />
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Style="{StaticResource LabelSmall}" Text="{Binding ErrorText}" UseLayoutRounding="False" />
               </Border>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Visibility="{Binding HasWorker, Converter={StaticResource BoolToVisibility}}">
@@ -155,8 +156,8 @@
             BorderThickness="1"
             CornerRadius="12">
       <StackPanel Orientation="Horizontal" Spacing="6">
-        <Border Width="18" Height="18" VerticalAlignment="Center" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="9">
-          <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Text="{Binding OrderText}" />
+        <Border Width="18" Height="18" VerticalAlignment="Center" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="9" UseLayoutRounding="False">
+          <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Text="{Binding OrderText}" UseLayoutRounding="False" />
         </Border>
         <TextBlock MaxWidth="140"
                    VerticalAlignment="Center"

@@ -31,8 +31,9 @@
               <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{ThemeResource PrimaryBrush}" Visibility="{x:Bind IsDirty, Mode=OneWay}" />
             </StackPanel>
             <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelSmall}" Text="{x:Bind Detail}" Visibility="{x:Bind HasDetail}" />
-            <Border Grid.Column="3" MinWidth="18" Height="18" Padding="5,0,5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="9" Visibility="{x:Bind HasErrors, Mode=OneWay}">
-              <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OnErrorBrush}" Text="{x:Bind ErrorText, Mode=OneWay}" />
+            <!-- No layout rounding here: at browser zooms like 90% it nudged the number off-center by a pixel or two. -->
+            <Border Grid.Column="3" MinWidth="18" Height="18" Padding="5,0,5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="9" UseLayoutRounding="False" Visibility="{x:Bind HasErrors, Mode=OneWay}">
+              <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Text="{x:Bind ErrorText, Mode=OneWay}" UseLayoutRounding="False" />
             </Border>
             <FontIcon Grid.Column="3" FontSize="13" Foreground="{ThemeResource WarningBrush}" Glyph="&#xE7BA;" Visibility="{x:Bind HasWarningsOnly, Mode=OneWay}" />
           </Grid>
@@ -70,15 +71,20 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Top bar -->
-    <Grid Padding="14,0,14,0" Height="54" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="14">
+    <!-- Top bar (hidden on the start page, which has its own logo and actions) -->
+    <Grid Padding="14,0,14,0" Height="54" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="14" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}">
       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
+      <Button Margin="-6,0,-8,0" VerticalAlignment="Center" Command="{x:Bind ViewModel.GoBackCommand}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
+              AutomationProperties.Name="Back" ToolTipService.ToolTip="Back (Alt+Left)">
+        <FontIcon FontSize="16" Glyph="&#xE72B;" />
+      </Button>
       <!-- The logo goes back to the start page (asking first if there are unsaved changes). -->
-      <Button Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand}" Style="{StaticResource GhostButtonStyle}"
+      <Button Grid.Column="1" Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand}" Style="{StaticResource GhostButtonStyle}"
               AutomationProperties.Name="Home" ToolTipService.ToolTip="Home">
         <StackPanel Orientation="Horizontal" Spacing="10">
           <Border Width="30" Height="30" Background="{ThemeResource PrimaryBrush}" CornerRadius="8">
@@ -88,7 +94,7 @@
         </StackPanel>
       </Button>
 
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
         <Rectangle Width="1" Height="24" Fill="{ThemeResource OutlineVariantBrush}" />
         <StackPanel VerticalAlignment="Center">
           <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.FactoryName, Mode=OneWay}" />
@@ -105,7 +111,7 @@
         </Border>
       </StackPanel>
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
         <ProgressRing Width="18" Height="18" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
         <Button x:Name="SamplesButton" Style="{StaticResource GhostButtonStyle}" AutomationProperties.Name="Open a sample factory">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -129,7 +135,7 @@
             <TextBlock Text="Open folder" />
           </StackPanel>
         </Button>
-        <Button Command="{x:Bind ViewModel.SaveCommand}" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}" ToolTipService.ToolTip="Save (Ctrl+S)">
+        <Button Command="{x:Bind ViewModel.SaveCommand}" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Save (Ctrl+S)">
           <Button.KeyboardAccelerators>
             <KeyboardAccelerator Key="S" Modifiers="Control" />
           </Button.KeyboardAccelerators>
@@ -203,13 +209,13 @@
     </Grid>
 
     <!-- Status bar -->
-    <Grid Grid.Row="2" Height="30" Padding="6,0,14,0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0" ColumnSpacing="12">
+    <Grid Grid.Row="2" Height="30" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}" Padding="6,0,14,0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0" ColumnSpacing="12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <Button Padding="8,2,8,2" MinHeight="0" Command="{x:Bind ViewModel.ToggleProblemsCommand}" Style="{StaticResource GhostButtonStyle}" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}" AutomationProperties.Name="Toggle problems">
+      <Button Padding="8,2,8,2" MinHeight="0" Command="{x:Bind ViewModel.ToggleProblemsCommand}" Style="{StaticResource GhostButtonStyle}" AutomationProperties.Name="Toggle problems">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <FontIcon FontSize="12" Foreground="{ThemeResource ErrorBrush}" Glyph="&#xE783;" />
           <TextBlock Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.ErrorCount, Mode=OneWay}" />

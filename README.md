@@ -4,13 +4,15 @@ A viewer and editor for [Open Factory Spec](https://github.com/warpdotdev/open-f
 
 The goal is to find out what first-class OFS support could look like in a design tool: what you can show, what you can check, and which edits are safe to make on files that people also edit by hand.
 
-**Try it in your browser:** https://matttanguayuno.github.io/ofs-studio/ (nothing to install; the app is about 57 MB before compression, so the first load takes a few seconds. Then click **Open the example** and click any box in the diagram).
+**Try it in your browser:** https://matttanguayuno.github.io/ofs-studio/ (nothing to install; the app is about 57 MB before compression, so the first load takes a few seconds. Then click the **Full example** picture, open **Blueprint** on the left and click any box in the diagram).
 
 ![Blueprint view](docs/screenshots/blueprint.png)
 
 ## What it does
 
-**Open a factory.** The start page offers three ways in: start a new factory, pick a folder that contains `factory.yaml`, or open the deliberately broken sample to see how errors look. **Open the example** opens the full sample straight in its diagram, and the Samples menu lists all three bundled samples: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`). Folders are read through `StorageFolder`. In the browser this uses the File System Access API, so it needs a Chromium-based browser.
+**Open a factory.** The start page has two buttons, **Start from scratch** and **Open your own folder** (pick the folder that contains `factory.yaml`), and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. The Samples menu in the top bar lists them too. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
+
+**Back.** Every move between pages, files and diagram levels is remembered: the arrow in the top bar, the browser's Back button and Alt+Left go back one step.
 
 **Overview.** Shows the factory's health, counts, the worker roster with each worker's model or harness, runner, stages and skills, plus automations and their triggers, runners, repositories, scorers and benchmarks.
 
@@ -19,10 +21,10 @@ The goal is to find out what first-class OFS support could look like in a design
 - conditional transitions are numbered in evaluation order, and their `when` text is shown as a label;
 - revision loops are drawn dashed, in lanes on the left;
 - stages show their worker's color and whether they run *inline* in the scope worker's session or as a *child run* (SPEC §5.3);
-- chips mark human gates, nested scopes, prompt files and shared (`extends`) stages;
+- chips mark human gates, sub-workflows (nested scopes), prompt files and shared (`extends`) stages;
 - disconnected stages, such as ones entered only by an automation, are still drawn.
 
-Double-click a scope stage to open it. Breadcrumbs take you back up.
+Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back, take you up again.
 
 **Structured editing.** In the inspector you can:
 
@@ -31,7 +33,7 @@ Double-click a scope stage to open it. Breadcrumbs take you back up.
 - add, retarget, reword, reorder and remove transitions;
 - add or edit human gates;
 - add or delete stages (deleting a stage repairs the edges that pointed to it);
-- change a scope's worker.
+- change the lead worker of the workflow or a sub-workflow.
 
 Every edit is a surgical text edit of `factory.yaml`: comments, key order and formatting are kept.
 

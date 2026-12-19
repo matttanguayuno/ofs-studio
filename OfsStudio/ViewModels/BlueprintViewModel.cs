@@ -55,6 +55,9 @@ public sealed partial class BlueprintViewModel : ObservableObject
 
     public bool IsNested => _scopePath.Length > 1;
 
+    /// <summary>Which level of the diagram is shown, for back navigation.</summary>
+    public object[] ScopePath => _scopePath;
+
     partial void OnSelectedIdChanged(string? value)
     {
         if (Graph is not null)
@@ -116,7 +119,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
         }
 
         var gates = scope.Stages.Sum(s => s.Gates.Count);
-        ScopeSummary = $"{scope.Stages.Count} stages · {gates} {(gates == 1 ? "gate" : "gates")} · driven by {scope.Worker ?? "?"}";
+        ScopeSummary = $"{scope.Stages.Count} stages · {gates} {(gates == 1 ? "gate" : "gates")} · led by {scope.Worker ?? "?"}";
 
         Graph = BuildGraph(scope, _host.Analysis!);
         var keep = SelectedId;
@@ -158,7 +161,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
             }
 
             if (st.Kind == StageKind.Scope && st.Nested is not null)
-                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"Scope · {st.Nested.Stages.Count} stages", "Double-click to open this scope"));
+                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"Sub-workflow · {st.Nested.Stages.Count} stages", "Double-click to see the stages inside"));
             if (st.Kind == StageKind.Imported)
                 chips.Add(new ChipViewModel(ChipKind.Shared, Glyphs.Import, $"extends {st.Extends}"));
             if (st.PromptFile is { } pf)
@@ -177,7 +180,7 @@ public sealed partial class BlueprintViewModel : ObservableObject
                 WorkerText = worker,
                 WorkerBrush = _host.Palette.BrushFor(worker),
                 WorkerTint = _host.Palette.TintFor(worker),
-                ModeText = st.Kind != StageKind.Leaf ? (st.Kind == StageKind.Scope ? "drives scope" : null) : st.RunsInline ? "inline" : "child run",
+                ModeText = st.Kind != StageKind.Leaf ? (st.Kind == StageKind.Scope ? "leads sub-workflow" : null) : st.RunsInline ? "inline" : "child run",
                 Chips = chips,
                 ErrorCount = errors,
                 OpenScopeCommand = st.Kind == StageKind.Scope ? OpenScopeCommand : null,
@@ -203,10 +206,13 @@ public sealed partial class BlueprintViewModel : ObservableObject
     private void OpenScope(string? stageName)
     {
         var st = stageName is null ? null : Scope?.Find(stageName);
-        if (st?.Nested is null) return;
-        _scopePath = st.Nested.Path;
-        SelectedId = null;
-        Refresh();
+        if (st?.Nested is not { } nested) return;
+        _host.Navigate(() =>
+        {
+            _scopePath = nested.Path;
+            SelectedId = null;
+            Refresh();
+        });
     }
 
     [RelayCommand]
@@ -214,10 +220,13 @@ public sealed partial class BlueprintViewModel : ObservableObject
     {
         if (item is null || item.IsLast) return;
         var child = Scope?.Ancestry().TakeWhile(s => s != item.Scope).LastOrDefault();
-        _scopePath = item.Scope.Path;
-        SelectedId = null;
-        Refresh();
-        if (child?.Owner is { } owner) SelectedId = owner.Name;
+        _host.Navigate(() =>
+        {
+            _scopePath = item.Scope.Path;
+            SelectedId = null;
+            Refresh();
+            if (child?.Owner is { } owner) SelectedId = owner.Name;
+        });
     }
 
     [RelayCommand]
@@ -265,9 +274,12 @@ public sealed partial class BlueprintViewModel : ObservableObject
     /// <summary>Called after a rename so the selection follows the stage.</summary>
     public void Select(string? id) => SelectedId = id;
 
-    public void ResetScope()
+    public void ResetScope() => ShowScope(null);
+
+    /// <summary>Shows a level of the diagram on the next refresh (the top level when null).</summary>
+    public void ShowScope(object[]? path)
     {
-        _scopePath = ["blueprint"];
+        _scopePath = path ?? ["blueprint"];
         SelectedId = null;
     }
 }

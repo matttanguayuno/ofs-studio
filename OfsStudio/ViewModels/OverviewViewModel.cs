@@ -154,7 +154,7 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
 
         BlueprintSummary = bp is null ? "No blueprint — the foreman routes work itself."
             : bp.Root.Extends is { } ext ? $"Blueprint extends {ext}."
-            : $"{Plural(stageCount, "stage")} across {Plural(bp.AllScopes().Count(), "scope")}, {Plural(bp.AllStages().Sum(s => s.Gates.Count), "human gate")}.";
+            : $"{Plural(stageCount, "stage")}, {Plural(bp.AllScopes().Count() - 1, "sub-workflow")}, {Plural(bp.AllStages().Sum(s => s.Gates.Count), "human gate")}.";
 
         foreach (var w in model.Workers.Values.OrderByDescending(w => w.IsForeman).ThenBy(w => w.Name, StringComparer.Ordinal))
         {

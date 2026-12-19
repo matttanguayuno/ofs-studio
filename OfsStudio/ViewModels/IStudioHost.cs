@@ -17,5 +17,8 @@ public interface IStudioHost
 
     void ShowBlueprint();
 
+    /// <summary>Runs a move between places so Back can return to where the user was.</summary>
+    void Navigate(Action move);
+
     void ShowMessage(string message, bool isError = false);
 }

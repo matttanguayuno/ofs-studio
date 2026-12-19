@@ -162,19 +162,19 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             };
             KindText = Mode switch
             {
-                InspectorMode.Scope => scope!.Owner is null ? "ROOT SCOPE" : "NESTED SCOPE",
+                InspectorMode.Scope => scope!.Owner is null ? "WORKFLOW" : "SUB-WORKFLOW",
                 InspectorMode.Start => "ENTRY POINT",
-                InspectorMode.Stage => st!.Kind switch { StageKind.Scope => "SCOPE STAGE", StageKind.Imported => "SHARED STAGE", _ => "STAGE" },
+                InspectorMode.Stage => st!.Kind switch { StageKind.Scope => "STAGE WITH A SUB-WORKFLOW", StageKind.Imported => "SHARED STAGE", _ => "STAGE" },
                 _ => "",
             };
             ExecutionText = Mode switch
             {
-                InspectorMode.Scope => $"Driven by {scope!.Worker ?? "?"}. Each stage staffed by another worker runs as a child run; stages staffed by {scope.Worker ?? "the scope worker"} run inline in its session.",
+                InspectorMode.Scope => $"Led by {scope!.Worker ?? "?"}. Stages given to another worker run as separate child runs; stages given to {scope.Worker ?? "the lead worker"} run inline in its own session.",
                 InspectorMode.Start => "Transitions are evaluated in order; the first matching condition wins.",
-                InspectorMode.Stage when st!.Kind == StageKind.Scope => $"Runs its own graph, driven by {st.Nested?.Worker ?? "?"}.",
+                InspectorMode.Stage when st!.Kind == StageKind.Scope => $"Contains its own stages, led by {st.Nested?.Worker ?? "?"}. Double-click it on the canvas to open them.",
                 InspectorMode.Stage when st!.Kind == StageKind.Imported => "Imported from a shared component; its stages are resolved at run time.",
                 InspectorMode.Stage when st!.RunsInline => $"Runs inline in the {scope!.Worker} session.",
-                InspectorMode.Stage => $"Dispatched by {scope!.Worker ?? "the scope worker"} as a child run of {st!.Worker ?? "?"}.",
+                InspectorMode.Stage => $"Dispatched by {scope!.Worker ?? "the lead worker"} as a child run of {st!.Worker ?? "?"}.",
                 _ => "",
             };
 
@@ -286,7 +286,7 @@ public sealed partial class StageInspectorViewModel : ObservableObject
         }
         else if (Mode == InspectorMode.Scope && value != scope.Worker)
         {
-            Edit(t => BlueprintEditor.SetScopeWorker(t, scope, value), $"Scope worker set to {value}");
+            Edit(t => BlueprintEditor.SetScopeWorker(t, scope, value), $"Lead worker set to {value}");
         }
     }
 
