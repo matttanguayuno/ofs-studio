@@ -12,7 +12,7 @@
 
   <ScrollViewer>
     <StackPanel Padding="40,48,40,48" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="36">
-      <TextBlock HorizontalAlignment="Center" Style="{StaticResource DisplaySmall}" Text="A visual editor for AI software factories" TextAlignment="Center" TextWrapping="Wrap" />
+      <TextBlock HorizontalAlignment="Center" Style="{StaticResource DisplaySmall}" Text="Visualize Your AI Factories" TextAlignment="Center" TextWrapping="Wrap" />
 
       <StackPanel HorizontalAlignment="Center" Spacing="16">
         <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="12">
