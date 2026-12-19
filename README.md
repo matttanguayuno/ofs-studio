@@ -10,7 +10,7 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ## What it does
 
-**Open a factory.** The start page's main button opens the full example straight in its diagram. You can also pick a folder that contains `factory.yaml`, start a new factory, or open one of three bundled samples from the Samples menu: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`). Folders are read through `StorageFolder`. In the browser this uses the File System Access API, so it needs a Chromium-based browser.
+**Open a factory.** The start page offers three ways in: start a new factory, pick a folder that contains `factory.yaml`, or open the deliberately broken sample to see how errors look. **Open the example** opens the full sample straight in its diagram, and the Samples menu lists all three bundled samples: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`). Folders are read through `StorageFolder`. In the browser this uses the File System Access API, so it needs a Chromium-based browser.
 
 **Overview.** Shows the factory's health, counts, the worker roster with each worker's model or harness, runner, stages and skills, plus automations and their triggers, runners, repositories, scorers and benchmarks.
 

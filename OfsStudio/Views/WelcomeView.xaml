@@ -2,119 +2,51 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <UserControl.Resources>
-    <Style x:Key="TermTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleSmall}">
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style x:Key="TermBodyStyle" TargetType="TextBlock" BasedOn="{StaticResource BodySmall}">
-      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
+    <!-- The three ways to start share one size, so they read as a set. -->
+    <Style x:Key="StartButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+      <Setter Property="Width" Value="216" />
+      <Setter Property="Padding" Value="18,13,18,13" />
+      <Setter Property="FontSize" Value="15" />
     </Style>
   </UserControl.Resources>
 
   <ScrollViewer>
-    <StackPanel MaxWidth="800" Padding="40,52,40,48" HorizontalAlignment="Center">
-      <Border Padding="10,3,10,3" HorizontalAlignment="Left" Background="{ThemeResource PrimaryContainerBrush}" CornerRadius="12">
-        <TextBlock Foreground="{ThemeResource OnPrimaryContainerBrush}" Style="{StaticResource LabelMedium}" Text="Proof of concept · Open Factory Spec 0.2.0" />
-      </Border>
+    <StackPanel Padding="40,48,40,48" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="36">
+      <TextBlock HorizontalAlignment="Center" Style="{StaticResource DisplaySmall}" Text="A visual editor for AI software factories" TextAlignment="Center" TextWrapping="Wrap" />
 
-      <TextBlock Margin="0,16,0,0" Style="{StaticResource DisplaySmall}" Text="A visual editor for AI software factories" TextWrapping="Wrap" />
-      <TextBlock Margin="0,16,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" TextWrapping="Wrap"
-                 Text="An AI software factory is a team of AI agents that turns requests, such as a new issue or a crash report, into reviewed code. The Open Factory Spec writes that team down as plain files in a repository. OFS Studio opens those files, draws the workflow, checks it for mistakes and lets you change it." />
-
-      <Button Margin="0,28,0,0" Padding="22,11,22,11" Command="{x:Bind ViewModel.OpenExampleCommand, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <TextBlock FontSize="15" Text="Open the example" />
-          <FontIcon FontSize="14" Glyph="&#xE72A;" />
+      <StackPanel HorizontalAlignment="Center" Spacing="16">
+        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="12">
+          <Button Command="{x:Bind ViewModel.NewFactoryCommand, Mode=OneWay}" Style="{StaticResource StartButtonStyle}"
+                  ToolTipService.ToolTip="A small starter factory with two workers and three stages">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon FontSize="15" Glyph="&#xE710;" />
+              <TextBlock Text="Start from scratch" />
+            </StackPanel>
+          </Button>
+          <Button Command="{x:Bind ViewModel.OpenFolderCommand, Mode=OneWay}" Style="{StaticResource StartButtonStyle}"
+                  ToolTipService.ToolTip="Pick the folder that holds factory.yaml (Chrome or Edge in a browser)">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon FontSize="15" Glyph="&#xE838;" />
+              <TextBlock Text="Open your own folder" />
+            </StackPanel>
+          </Button>
+          <Button Command="{x:Bind ViewModel.OpenSampleCommand, Mode=OneWay}" CommandParameter="needs-fixes" Style="{StaticResource StartButtonStyle}"
+                  ToolTipService.ToolTip="An example factory that is broken on purpose">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon FontSize="15" Glyph="&#xE783;" />
+              <TextBlock Text="See how errors look" />
+            </StackPanel>
+          </Button>
         </StackPanel>
-      </Button>
-      <TextBlock Margin="2,12,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" TextWrapping="Wrap"
-                 Text="It opens a complete example factory as a diagram. Click any box in the diagram to see and change it." />
 
-      <TextBlock Margin="2,40,0,10" Style="{StaticResource SectionTitleTextStyle}" Text="OTHER WAYS TO START" />
-      <Grid ColumnSpacing="12">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Button Command="{x:Bind ViewModel.NewFactoryCommand, Mode=OneWay}" Style="{StaticResource CardButtonStyle}">
-          <StackPanel Padding="16,14,16,14" Spacing="4">
-            <FontIcon HorizontalAlignment="Left" FontSize="16" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE710;" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource TermTitleStyle}" Text="Start from scratch" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="A small starter factory with two workers and three stages, ready to edit." />
+        <Button HorizontalAlignment="Center" Padding="18,9,18,9" Command="{x:Bind ViewModel.OpenExampleCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}"
+                ToolTipService.ToolTip="A complete example factory, opened in its workflow diagram">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Open the example" />
+            <FontIcon FontSize="13" Glyph="&#xE72A;" />
           </StackPanel>
         </Button>
-        <Button Grid.Column="1" Command="{x:Bind ViewModel.OpenFolderCommand, Mode=OneWay}" Style="{StaticResource CardButtonStyle}">
-          <StackPanel Padding="16,14,16,14" Spacing="4">
-            <FontIcon HorizontalAlignment="Left" FontSize="16" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE838;" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource TermTitleStyle}" Text="Open your own folder" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="Pick the folder that holds factory.yaml. In a browser, this needs Chrome or Edge." />
-          </StackPanel>
-        </Button>
-        <Button Grid.Column="2" Command="{x:Bind ViewModel.OpenSampleCommand, Mode=OneWay}" CommandParameter="needs-fixes" Style="{StaticResource CardButtonStyle}">
-          <StackPanel Padding="16,14,16,14" Spacing="4">
-            <FontIcon HorizontalAlignment="Left" FontSize="16" Foreground="{ThemeResource ErrorBrush}" Glyph="&#xE783;" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource TermTitleStyle}" Text="See how errors look" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="An example factory that is broken on purpose." />
-          </StackPanel>
-        </Button>
-      </Grid>
-
-      <TextBlock Margin="2,40,0,12" Style="{StaticResource SectionTitleTextStyle}" Text="WORDS YOU WILL SEE IN THE DIAGRAM" />
-      <Grid ColumnSpacing="32" RowSpacing="16">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid ColumnSpacing="12">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="16" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE81E;" />
-          <StackPanel Grid.Column="1" Spacing="2">
-            <TextBlock Style="{StaticResource TermTitleStyle}" Text="Blueprint" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="The workflow diagram: how work moves from Start to End." />
-          </StackPanel>
-        </Grid>
-        <Grid Grid.Column="1" ColumnSpacing="12">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="16" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE8A5;" />
-          <StackPanel Grid.Column="1" Spacing="2">
-            <TextBlock Style="{StaticResource TermTitleStyle}" Text="Stage" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="One box in the diagram: a step of the work, done by one worker." />
-          </StackPanel>
-        </Grid>
-        <Grid Grid.Row="1" ColumnSpacing="12">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="16" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE77B;" />
-          <StackPanel Grid.Column="1" Spacing="2">
-            <TextBlock Style="{StaticResource TermTitleStyle}" Text="Worker" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="An AI agent with a job, a model and its tools. Each worker has its own color." />
-          </StackPanel>
-        </Grid>
-        <Grid Grid.Row="1" Grid.Column="1" ColumnSpacing="12">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="16" Foreground="{ThemeResource GateBrush}" Glyph="&#xE72E;" />
-          <StackPanel Grid.Column="1" Spacing="2">
-            <TextBlock Style="{StaticResource TermTitleStyle}" Text="Gate" />
-            <TextBlock Style="{StaticResource TermBodyStyle}" Text="A point where a person has to approve before work continues." />
-          </StackPanel>
-        </Grid>
-      </Grid>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

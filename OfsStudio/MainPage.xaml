@@ -77,12 +77,16 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <Border Width="30" Height="30" Background="{ThemeResource PrimaryBrush}" CornerRadius="8">
-          <FontIcon FontSize="16" Foreground="{ThemeResource OnPrimaryBrush}" Glyph="&#xE81E;" />
-        </Border>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="OFS Studio" />
-      </StackPanel>
+      <!-- The logo goes back to the start page (asking first if there are unsaved changes). -->
+      <Button Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand}" Style="{StaticResource GhostButtonStyle}"
+              AutomationProperties.Name="Home" ToolTipService.ToolTip="Home">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="30" Height="30" Background="{ThemeResource PrimaryBrush}" CornerRadius="8">
+            <FontIcon FontSize="16" Foreground="{ThemeResource OnPrimaryBrush}" Glyph="&#xE81E;" />
+          </Border>
+          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="OFS Studio" />
+        </StackPanel>
+      </Button>
 
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}">
         <Rectangle Width="1" Height="24" Fill="{ThemeResource OutlineVariantBrush}" />
