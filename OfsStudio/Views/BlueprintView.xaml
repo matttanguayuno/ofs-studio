@@ -107,7 +107,7 @@
         <Border Margin="0,8,0,0" Padding="16,12,16,14" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="10"
                 Visibility="{x:Bind ViewModel.HasSharedSettings, Mode=OneWay}">
           <StackPanel Spacing="8">
-            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="THIS FACTORY SETS" />
+            <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="This factory sets" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.SharedSettings, Mode=OneWay}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SettingRow">

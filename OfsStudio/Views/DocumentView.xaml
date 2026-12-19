@@ -80,15 +80,15 @@
 
     <Grid Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0">
       <ScrollViewer>
-        <StackPanel Padding="20,18,20,28" Spacing="18">
-          <StackPanel Spacing="4">
-            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind ViewModel.KindTitle, Mode=OneWay}" />
+        <StackPanel Padding="22,20,22,28" Spacing="20">
+          <StackPanel Spacing="6">
+            <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="{x:Bind ViewModel.KindTitle, Mode=OneWay}" />
             <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleLarge}" Text="{x:Bind ViewModel.Title, Mode=OneWay}" TextWrapping="Wrap" />
-            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" />
           </StackPanel>
 
-          <StackPanel Spacing="6">
-            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="PROBLEMS" />
+          <StackPanel Spacing="8" Style="{StaticResource PanelSectionStyle}">
+            <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="Problems" />
             <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasNoProblems, Mode=OneWay}">
               <FontIcon FontSize="13" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE73E;" />
               <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="No problems in this file." />
@@ -104,14 +104,16 @@
                       Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}" />
           </StackPanel>
 
-          <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasDetails, Mode=OneWay}">
-            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="DETAILS" />
+          <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasDetails, Mode=OneWay}">
+            <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="Details" />
             <ItemsControl ItemTemplate="{StaticResource DetailRowTemplate}" ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}" />
           </StackPanel>
 
-          <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasEffective, Mode=OneWay}">
-            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind ViewModel.EffectiveTitle, Mode=OneWay}" />
-            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Resolved through workerDefaults → worker → automation (SPEC §4)." />
+          <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasEffective, Mode=OneWay}">
+            <StackPanel Spacing="2">
+              <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="{x:Bind ViewModel.EffectiveTitle, Mode=OneWay}" />
+              <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap" Text="Resolved through workerDefaults → worker → automation (SPEC §4)." />
+            </StackPanel>
             <ItemsControl ItemTemplate="{StaticResource DetailRowTemplate}" ItemsSource="{x:Bind ViewModel.Effective, Mode=OneWay}" />
           </StackPanel>
         </StackPanel>

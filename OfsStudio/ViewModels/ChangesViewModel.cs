@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Microsoft.UI.Xaml.Media;
 using Ofs.Core.Compare;
 using Ofs.Core.Graph;
@@ -33,7 +34,7 @@ public sealed partial class ChangeRow : ObservableObject
         Mark = DiffMarks.From(item.Kind);
     }
 
-    public static ChangeRow Header(string group, int count) => new(group.ToUpperInvariant()) { Count = count.ToString() };
+    public static ChangeRow Header(string group, int count) => new(group) { Count = count.ToString() };
 
     public static ChangeRow For(ChangeItem item) => new(item);
 
@@ -98,6 +99,17 @@ public sealed class DiffLineRow(DiffLine line)
         DiffLineKind.Removed => WorkerPalette.Resource("DiffRemovedBrush"),
         _ => WorkerPalette.Resource("OnSurfaceVariantBrush"),
     };
+}
+
+/// <summary>Something the selected stage uses that changed, with a way to see the change.</summary>
+[Microsoft.UI.Xaml.Data.Bindable]
+public sealed class RelatedRow(RelatedChange change, ICommand open)
+{
+    public string Text { get; } = change.Text;
+
+    public string FilePath { get; } = change.FilePath;
+
+    public ICommand OpenCommand { get; } = open;
 }
 
 /// <summary>A value before and after, in the panel of the selected stage.</summary>
@@ -202,6 +214,11 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
 
     public bool HasDetailFields => DetailFields.Count > 0;
 
+    /// <summary>What the selected stage uses that changed (its worker, skills, runner, prompt file, automations).</summary>
+    public ObservableCollection<RelatedRow> DetailRelated { get; } = [];
+
+    public bool HasDetailRelated => DetailRelated.Count > 0;
+
     public void Start(FactoryModel before, FactoryModel after, string baseRef, string title, string? note, FactoryWorkspace workspace)
     {
         _before = before;
@@ -212,10 +229,12 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
         _comparison = FactoryComparison.Compare(before, after);
         _scope = null;
         RebuildRows();
+
+        // The chart first, whenever there is one: even a change to a worker or a skill shows where it lands.
         var first = Rows.FirstOrDefault(r => r.IsEntry);
-        if (_comparison.Items.Any(i => i.ScopePath is not null)) ShowScope(null);
-        else if (first is not null) SelectRow(first);
-        else Pane = ChangesPane.Nothing;
+        if (first is null) Pane = ChangesPane.Nothing;
+        else if (_comparison.Blueprint is not null) ShowScope(null);
+        else SelectRow(first);
         OnPropertyChanged(nameof(IsActive));
     }
 
@@ -319,6 +338,9 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
         Part(stages.Count(s => s.Kind == ChangeKind.Changed && s.Fields.Count > 0), "changed");
         var paths = scope.Edges.Count(e => !scope.IsImplied(e));
         Part(paths, paths == 1 ? "path changed" : "paths changed");
+        var related = Graph.Nodes.Values.Count(n => n.Diff == DiffMark.Affected);
+        Part(related, related == 1 ? "uses something that changed" : "use something that changed");
+        if (scope.Parent is null) Part(_comparison.SharedSkills.Count, _comparison.SharedSkills.Count == 1 ? "shared skill changed" : "shared skills changed");
         ScopeSummary = parts.Count == 0 ? "No changes on this level" : string.Join(" · ", parts);
         Pane = ChangesPane.Diagram;
         UpdateDetail();
@@ -364,12 +386,14 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
     private void UpdateDetail()
     {
         DetailFields.Clear();
+        DetailRelated.Clear();
         var scope = _scope;
         var id = SelectedId;
         if (scope is null || id is null || id == LayoutNode.EndId || !IsDiagram)
         {
             HasDetail = false;
             OnPropertyChanged(nameof(HasDetailFields));
+            OnPropertyChanged(nameof(HasDetailRelated));
             return;
         }
 
@@ -390,7 +414,7 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
             switch (change?.Kind)
             {
                 case null:
-                    DetailText = "No changes to this stage.";
+                    DetailText = scope.Related(id).Count > 0 ? "The stage is the same, but what it uses changed:" : "No changes to this stage.";
                     break;
                 case ChangeKind.Added:
                     DetailText = $"New stage{(stage?.Worker is { } w ? $", done by {w}" : "")}.";
@@ -425,9 +449,22 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
             });
         }
 
-        if (DetailText.Length == 0 && DetailFields.Count == 0) DetailText = "No changes here.";
+        foreach (var r in scope.Related(key)) DetailRelated.Add(new RelatedRow(r, ShowChangedFileCommand));
+        if (key == FactoryComparison.StartKey && scope.LeadWorker is null && DetailRelated.Count > 0) DetailText = "The worker that leads this level, or what starts it, changed:";
+
+        if (DetailText.Length == 0 && DetailFields.Count == 0 && DetailRelated.Count == 0) DetailText = "No changes here.";
         HasDetail = true;
         OnPropertyChanged(nameof(HasDetailFields));
+        OnPropertyChanged(nameof(HasDetailRelated));
+    }
+
+    /// <summary>Shows the text changes of a file the selected stage uses, keeping the list's selection in step.</summary>
+    [RelayCommand]
+    private void ShowChangedFile(string? path)
+    {
+        if (path is null) return;
+        foreach (var r in Rows) r.IsSelected = r.Item?.FilePath == path && r.Item.ScopePath is null;
+        ShowFile(path);
     }
 
     // ---- file text ----

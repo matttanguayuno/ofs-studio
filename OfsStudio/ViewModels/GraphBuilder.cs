@@ -72,16 +72,24 @@ public static class GraphBuilder
                 ErrorCount = errors,
                 OpenScopeCommand = st.Kind == StageKind.Scope ? openScope : null,
                 IsEditable = editable,
-                Diff = comparison is null ? DiffMark.None : StageMark(comparison.StageState(st.Name)),
+                Diff = comparison is null ? DiffMark.None : Mark(comparison.StageState(st.Name), comparison.Related(st.Name)),
+                DiffNote = comparison is null ? null : RelatedNote(comparison.StageState(st.Name), comparison.Related(st.Name)),
+                DiffTooltip = comparison is null ? null : RelatedTooltip(comparison.Related(st.Name)),
             };
         }
 
-        if (comparison?.LeadWorker is not null && nodes.TryGetValue(LayoutNode.StartId, out var start))
+        if (comparison is not null && nodes.TryGetValue(LayoutNode.StartId, out var start)
+            && (comparison.LeadWorker is not null || comparison.Related(FactoryComparison.StartKey).Count > 0))
         {
+            var related = comparison.Related(FactoryComparison.StartKey);
+            var lead = comparison.LeadWorker is not null;
             nodes[LayoutNode.StartId] = new StageNodeViewModel
             {
                 Id = start.Id, Kind = start.Kind, Title = start.Title, Glyph = start.Glyph,
-                WorkerText = start.WorkerText, WorkerBrush = start.WorkerBrush, IsEditable = false, Diff = DiffMark.Changed,
+                WorkerText = start.WorkerText, WorkerBrush = start.WorkerBrush, IsEditable = false,
+                Diff = lead ? DiffMark.Changed : DiffMark.Affected,
+                DiffNote = lead ? "Lead changed" : Note(related),
+                DiffTooltip = lead ? "The worker that leads this level changed" : RelatedTooltip(related),
             };
         }
 
@@ -121,4 +129,27 @@ public static class GraphBuilder
         { InsideCount: > 0 } => DiffMark.ChangedInside,
         _ => DiffMark.None,
     };
+
+    /// <summary>The stage's own change, or else whether something it uses changed.</summary>
+    private static DiffMark Mark(StageChange? change, IReadOnlyList<RelatedChange> related) =>
+        StageMark(change) is var own && own != DiffMark.None ? own : related.Count > 0 ? DiffMark.Affected : DiffMark.None;
+
+    private static string? RelatedNote(StageChange? change, IReadOnlyList<RelatedChange> related) =>
+        StageMark(change) == DiffMark.None && related.Count > 0 ? Note(related) : null;
+
+    /// <summary>"Worker changed", "3 automations changed", "Worker &amp; skill changed", or "4 related changes".</summary>
+    private static string Note(IReadOnlyList<RelatedChange> related)
+    {
+        var kinds = related.Select(r => r.Kind).Distinct().ToList();
+        return kinds.Count switch
+        {
+            1 when related.Count > 1 => $"{related.Count} {kinds[0].ToLowerInvariant()}s changed",
+            1 => $"{kinds[0]} changed",
+            2 => $"{kinds[0]} & {kinds[1].ToLowerInvariant()} changed",
+            _ => $"{related.Count} related changes",
+        };
+    }
+
+    private static string? RelatedTooltip(IReadOnlyList<RelatedChange> related) =>
+        related.Count == 0 ? null : string.Join("\n", related.Select(r => r.Text)) + "\nClick the stage to see the changes.";
 }

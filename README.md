@@ -10,7 +10,7 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ## What it does
 
-**Open a factory.** The start page has three buttons, **Start from scratch**, **Open your own folder** (pick the folder that contains `factory.yaml`) and **Open from GitHub**, and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. The Samples menu in the top bar lists them too. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
+**Open a factory.** The start page has three buttons, **Start from scratch**, **Open your own folder** (pick the folder that contains `factory.yaml`) and **Open from GitHub**, and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. Later, the **Open** menu in the top bar has the same choices and lists the samples. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
 
 **New to AI factories?** **How it works** in the top bar (or the link on the start page) opens a one-page, picture-first explainer: an animated assembly line that follows one request from the foreman to a finished pull request, then the six parts of a factory (workers, the blueprint, automations, runners, skills and gates), each with a small drawing and the file it lives in.
 
@@ -18,15 +18,18 @@ The goal is to find out what first-class OFS support could look like in a design
 
 **Open from GitHub.** Paste `owner/repo`, or any github.com link to a repository, a branch, a folder, a file or a pull request. When the repository holds several factories, you pick one; the ones that a branch or pull request changes are listed first (and a pull request that changes a single factory opens it directly). In the top bar, the branch button switches the same factory folder to another branch, and the arrow opens it on github.com. Edits stay in the app until you save a copy to a folder. Private repositories need a token that can read the repository's contents: it is kept only while the page is open, and is sent only to GitHub.
 
-**Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. You get:
+**Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. A comparison always opens on the blueprint, and you get:
 
-- a list of changes, grouped as Blueprint, Workers, Automations, Runners, Scorers, Webhooks, Skills, Benchmarks, Imports, Settings and Other files;
 - the blueprint with every change marked: new stages and paths in green, removed ones in red (faded, dashed), changed ones in amber. Click a stage to see each field before and after; double-click a sub-workflow to see what changed inside it;
+- stages that are the same but use something that changed are marked in violet ("uses a change"): their worker, the worker's own skills, its runner, the stage's prompt file, or an automation that starts it. Hover the tag to see what changed, or click the stage and follow **See it** to the file. Shared skills, which every worker uses, are counted once at the top rather than on every stage;
+- a list of changes, grouped as Blueprint, Workers, Automations, Runners, Scorers, Webhooks, Skills, Benchmarks, Imports, Settings and Other files;
 - the changed lines of any file, with a few lines around them.
 
 ![Comparing a pull request with main](docs/screenshots/compare.png)
 
 **Back.** Every move between pages, files and diagram levels is remembered: the arrow in the top bar, the browser's Back button and Alt+Left go back one step.
+
+**The left menu.** The factory's pages come first: **Overview**, **Blueprint**, and **Changes** while you compare. Under them, **What's inside** groups the files in sections that start closed: **Workers** (with each worker's color from the diagram, and its own skills under it), **Automations**, **Runners**, **Skills**, **More** (webhooks, scorers, benchmarks and imports) and **Source files** (`factory.yaml`, the README, stage prompts and anything else). Empty sections are hidden. A closed section shows how many errors and warnings are inside it, and opening a file opens its section. Type in **Filter by name** to see only the files whose name or path matches.
 
 **Overview.** Shows the factory's health, counts, the worker roster with each worker's model or harness, runner, stages and skills, plus automations and their triggers, runners, repositories, scorers and benchmarks.
 
@@ -83,7 +86,7 @@ Every edit, on the diagram or in the inspector, is a surgical text edit of `fact
 |---|---|
 | `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – layered layout and edge routing<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout. |
-| `OfsStudio.Tests` | 61 tests for the analyzer, effective settings, layout, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 63 tests for the analyzer, effective settings, layout, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 

@@ -158,4 +158,47 @@ public class CompareTests
         after.Should().Be("… file paths, key exchange, signing and certificates, and symmetric ciphers and hashing, plus open questions.");
         TextDiff.Excerpt("one two", "three four").Should().Be(("one two", "three four"));
     }
+
+    [Test]
+    public void Stages_show_changes_to_what_they_use()
+    {
+        var after = Acme();
+        var impl = after.Get("workers/implementer/worker.md")!;
+        impl.Text += "\nAlways run the linter.\n";
+        after.Get("stages/spec.md")!.Text += "\nKeep it short.\n";
+        var skill = after.Files.First(f => f.Path.StartsWith("workers/spec-writer/skills/spec-format/", StringComparison.Ordinal));
+        skill.Text += "\nOne more rule.\n";
+        var runner = after.Get("runners/linux-standard.yaml") ?? after.Files.First(f => f.Path.StartsWith("runners/linux-standard", StringComparison.Ordinal));
+        runner.Text += "\n# bigger disk\n";
+        var sentry = after.Get("automations/sentry-crash/automation.md")!;
+        sentry.Text += "\nPage the on-call engineer too.\n";
+
+        var c = Compare(Acme(), after);
+        var root = c.Blueprint!;
+
+        // Nothing in factory.yaml changed, yet the blueprint shows where each change lands.
+        root.ChangeCount.Should().Be(0);
+        root.Related("hotfix").Select(r => r.Kind).Should().Contain(["Worker", "Automation"]);
+        root.Related("hotfix").Should().Contain(r => r.Text == "Worker implementer changed" && r.FilePath == "workers/implementer/worker.md");
+        root.Related("spec").Select(r => r.Kind).Should().Contain(["Prompt", "Skill"]);
+        root.Related("spec").Should().Contain(r => r.Text == "Skill spec-format of spec-writer changed");
+        root.Related("build").Should().Contain(r => r.Kind == "Worker", "the implementer leads that sub-workflow");
+        root.Children.Single().Related("implement").Should().Contain(r => r.Kind == "Worker");
+
+        // The foreman runs on the default runner, which changed; so does triage, which the foreman does.
+        root.Related(FactoryComparison.StartKey).Should().Contain(r => r.Kind == "Runner");
+        root.Related("triage").Should().Contain(r => r.Kind == "Runner");
+        root.Related("handoff").Should().NotContain(r => r.Kind == "Worker");
+    }
+
+    [Test]
+    public void Shared_skills_are_listed_once_rather_than_on_every_stage()
+    {
+        var after = Acme();
+        after.Add("skills/style-guide/SKILL.md", "---\nname: style-guide\ndescription: How we write.\n---\nWrite plainly.\n");
+
+        var c = Compare(Acme(), after);
+        c.SharedSkills.Should().ContainSingle(r => r.Text == "Shared skill style-guide is new");
+        c.Blueprint!.WithRelated.Should().BeEmpty();
+    }
 }

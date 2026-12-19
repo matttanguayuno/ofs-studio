@@ -28,7 +28,7 @@ public sealed partial class MainPage : Page
         {
             var item = new MenuFlyoutItem { Text = sample.Title, Command = ViewModel.OpenSampleCommand, CommandParameter = sample.Id };
             ToolTipService.SetToolTip(item, sample.Description);
-            SamplesFlyout.Items.Add(item);
+            SamplesMenu.Items.Add(item);
         }
 
         Loaded += (_, _) => ViewModel.ApplyStartupOptions();

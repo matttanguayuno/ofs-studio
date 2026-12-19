@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+             xmlns:controls="using:OfsStudio.Controls"
              xmlns:vm="using:OfsStudio.ViewModels">
   <UserControl.Resources>
     <DataTemplate x:Key="CardTemplate" x:DataType="vm:CardItem">
@@ -23,7 +24,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Grid.RowSpan="2" Width="32" Height="32" VerticalAlignment="Top" Background="{x:Bind Tint}" CornerRadius="8">
+            <Border Grid.RowSpan="4" Width="32" Height="32" VerticalAlignment="Top" Background="{x:Bind Tint}" CornerRadius="8">
               <FontIcon FontSize="15" Foreground="{x:Bind Accent}" Glyph="{x:Bind Glyph}" />
             </Border>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
@@ -42,77 +43,94 @@
   </UserControl.Resources>
 
   <ScrollViewer>
-    <StackPanel MaxWidth="1180" Padding="36,28,36,40" Spacing="26">
-      <!-- Header -->
-      <Grid ColumnSpacing="24">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+    <StackPanel x:Name="PageContent" MaxWidth="1180" Padding="40,32,40,56" Spacing="44">
+      <!-- Title, description and health -->
+      <StackPanel Spacing="18">
         <StackPanel Spacing="8">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="FACTORY" />
-          <TextBlock FontWeight="SemiBold" Style="{StaticResource HeadlineSmall}" Text="{x:Bind ViewModel.Name, Mode=OneWay}" />
-          <TextBlock MaxWidth="760" HorizontalAlignment="Left" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.Description, Mode=OneWay}" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="FACTORY" />
+          <TextBlock Style="{StaticResource PageTitleTextStyle}" Text="{x:Bind ViewModel.Name, Mode=OneWay}" />
+          <TextBlock MaxWidth="780" HorizontalAlignment="Left" Style="{StaticResource PageIntroTextStyle}" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
         </StackPanel>
-        <Button Grid.Column="1" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.OpenBlueprintCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" Padding="14,8,14,8">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <FontIcon FontSize="14" Glyph="&#xE81E;" />
-            <TextBlock Text="Open blueprint" />
-          </StackPanel>
-        </Button>
-      </Grid>
 
-      <!-- Health -->
-      <Grid>
-        <Border Padding="16,12,16,12" Background="{ThemeResource SuccessTintBrush}" CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind ViewModel.IsHealthy, Mode=OneWay}">
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <FontIcon FontSize="18" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE73E;" />
-            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource SuccessBrush}" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.HealthTitle, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.HealthText, Mode=OneWay}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-        <Border Padding="16,12,16,12" Background="{ThemeResource ErrorContainerBrush}" CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind ViewModel.IsUnhealthy, Mode=OneWay}">
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <FontIcon FontSize="18" Foreground="{ThemeResource ErrorBrush}" Glyph="&#xE783;" />
-            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource ErrorBrush}" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.HealthTitle, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnErrorContainerBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.HealthText, Mode=OneWay}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </Grid>
+        <Grid>
+          <Border Padding="16,12,16,12" Background="{ThemeResource SuccessTintBrush}" CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind ViewModel.IsHealthy, Mode=OneWay}">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <FontIcon VerticalAlignment="Top" Margin="0,1,0,0" FontSize="18" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE73E;" />
+              <TextBlock Grid.Column="1" FontWeight="SemiBold" Foreground="{ThemeResource SuccessBrush}" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.HealthTitle, Mode=OneWay}" />
+              <TextBlock Grid.Column="2" Foreground="{ThemeResource OnSurfaceBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.HealthText, Mode=OneWay}" TextWrapping="Wrap" />
+            </Grid>
+          </Border>
+          <Border Padding="16,12,16,12" Background="{ThemeResource ErrorContainerBrush}" CornerRadius="{StaticResource CardCornerRadius}" Visibility="{x:Bind ViewModel.IsUnhealthy, Mode=OneWay}">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <FontIcon VerticalAlignment="Top" Margin="0,1,0,0" FontSize="18" Foreground="{ThemeResource ErrorBrush}" Glyph="&#xE783;" />
+              <TextBlock Grid.Column="1" FontWeight="SemiBold" Foreground="{ThemeResource ErrorBrush}" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.HealthTitle, Mode=OneWay}" />
+              <TextBlock Grid.Column="2" Foreground="{ThemeResource OnErrorContainerBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.HealthText, Mode=OneWay}" TextWrapping="Wrap" />
+            </Grid>
+          </Border>
+        </Grid>
 
-      <!-- Stats -->
-      <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Stats, Mode=OneWay}">
-        <muxc:ItemsRepeater.Layout>
-          <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="130" MinRowSpacing="12" />
-        </muxc:ItemsRepeater.Layout>
-        <muxc:ItemsRepeater.ItemTemplate>
-          <DataTemplate x:DataType="vm:StatItem">
-            <Border Padding="16,12,16,12" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
-              <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                  <TextBlock FontWeight="SemiBold" Style="{StaticResource HeadlineSmall}" Text="{x:Bind Value}" />
-                  <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" />
-                </StackPanel>
-                <FontIcon Grid.Column="1" VerticalAlignment="Top" FontSize="16" Foreground="{ThemeResource OutlineBrush}" Glyph="{x:Bind Glyph}" />
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </muxc:ItemsRepeater.ItemTemplate>
-      </muxc:ItemsRepeater>
-
-      <!-- Blueprint summary -->
-      <StackPanel Spacing="10">
-        <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="BLUEPRINT" />
-        <TextBlock Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.BlueprintSummary, Mode=OneWay}" />
+        <!-- Stats -->
+        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Stats, Mode=OneWay}">
+          <muxc:ItemsRepeater.Layout>
+            <muxc:UniformGridLayout ItemsStretch="Fill" MaximumRowsOrColumns="6" MinColumnSpacing="12" MinItemWidth="130" MinRowSpacing="12" />
+          </muxc:ItemsRepeater.Layout>
+          <muxc:ItemsRepeater.ItemTemplate>
+            <DataTemplate x:DataType="vm:StatItem">
+              <Border Padding="16,12,16,12" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Style="{StaticResource HeadlineSmall}" Text="{x:Bind Value}" />
+                    <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" />
+                  </StackPanel>
+                  <FontIcon Grid.Column="1" VerticalAlignment="Top" FontSize="16" Foreground="{ThemeResource OutlineBrush}" Glyph="{x:Bind Glyph}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </muxc:ItemsRepeater.ItemTemplate>
+        </muxc:ItemsRepeater>
       </StackPanel>
 
+      <!-- Blueprint -->
+      <Border Padding="22,20,22,20" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="12">
+        <Grid x:Name="BlueprintCard" ColumnSpacing="20" RowSpacing="16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <StackPanel Spacing="12">
+            <controls:SectionHeading Title="Blueprint" Glyph="&#xE81E;" Hint="The route work follows: which worker does each stage, and where the work goes next." />
+            <TextBlock Margin="52,0,0,0" FontWeight="SemiBold" Style="{StaticResource BodyLarge}" Text="{x:Bind ViewModel.BlueprintSummary, Mode=OneWay}" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button x:Name="BlueprintButton" Grid.Column="1" VerticalAlignment="Center" Command="{x:Bind ViewModel.OpenBlueprintCommand, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" Padding="18,10,18,10">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Open blueprint" />
+              <FontIcon FontSize="12" Glyph="&#xE72A;" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
       <!-- Workers -->
-      <StackPanel Spacing="10">
-        <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="WORKERS" />
+      <StackPanel Spacing="16">
+        <controls:SectionHeading Title="Workers" Glyph="&#xE716;" Count="{x:Bind ViewModel.Workers.Count, Mode=OneWay}" Hint="AI agents with one job each. Click one to read its instructions." />
         <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Workers, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
           <muxc:ItemsRepeater.Layout>
             <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="118" MinRowSpacing="12" />
@@ -120,8 +138,8 @@
         </muxc:ItemsRepeater>
       </StackPanel>
 
-      <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HasAutomations, Mode=OneWay}">
-        <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="AUTOMATIONS" />
+      <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasAutomations, Mode=OneWay}">
+        <controls:SectionHeading Title="Automations" Glyph="&#xE945;" Count="{x:Bind ViewModel.Automations.Count, Mode=OneWay}" Hint="What starts the work: a message, an issue, an alert or a schedule." />
         <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Automations, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
           <muxc:ItemsRepeater.Layout>
             <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="84" MinRowSpacing="12" />
@@ -129,21 +147,21 @@
         </muxc:ItemsRepeater>
       </StackPanel>
 
-      <Grid ColumnSpacing="24">
+      <Grid x:Name="MachinesRow" ColumnSpacing="32" RowSpacing="44">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HasRunners, Mode=OneWay}">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="RUNNERS" />
+        <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasRunners, Mode=OneWay}">
+          <controls:SectionHeading Title="Runners" Glyph="&#xE977;" Count="{x:Bind ViewModel.Runners.Count, Mode=OneWay}" Hint="The computers the workers run on." />
           <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Runners, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
             <muxc:ItemsRepeater.Layout>
               <muxc:StackLayout Spacing="10" />
             </muxc:ItemsRepeater.Layout>
           </muxc:ItemsRepeater>
         </StackPanel>
-        <StackPanel Grid.Column="1" Spacing="10" Visibility="{x:Bind ViewModel.HasRepositories, Mode=OneWay}">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="REPOSITORIES" />
+        <StackPanel x:Name="RepositoriesSection" Grid.Column="1" Spacing="16" Visibility="{x:Bind ViewModel.HasRepositories, Mode=OneWay}">
+          <controls:SectionHeading Title="Repositories" Glyph="&#xE8B7;" Count="{x:Bind ViewModel.Repositories.Count, Mode=OneWay}" Hint="The code the workers can change." />
           <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Repositories, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
             <muxc:ItemsRepeater.Layout>
               <muxc:StackLayout Spacing="10" />
@@ -152,8 +170,8 @@
         </StackPanel>
       </Grid>
 
-      <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HasQuality, Mode=OneWay}">
-        <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="SCORERS &amp; BENCHMARKS" />
+      <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasQuality, Mode=OneWay}">
+        <controls:SectionHeading Title="Scorers and benchmarks" Glyph="&#xE734;" Count="{x:Bind ViewModel.Quality.Count, Mode=OneWay}" Hint="How the factory's work is graded and tested." />
         <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.Quality, Mode=OneWay}" ItemTemplate="{StaticResource CardTemplate}">
           <muxc:ItemsRepeater.Layout>
             <muxc:UniformGridLayout ItemsStretch="Fill" MinColumnSpacing="12" MinItemWidth="320" MinItemHeight="84" MinRowSpacing="12" />

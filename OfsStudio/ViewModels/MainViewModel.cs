@@ -72,8 +72,6 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     /// <summary>The samples as pictures on the start page.</summary>
     public IReadOnlyList<SampleCard> SampleCards { get; }
 
-    public ObservableCollection<ExplorerItem> Explorer { get; } = [];
-
     public ObservableCollection<ProblemItem> Problems { get; } = [];
 
     public FactoryWorkspace? Workspace { get; private set; }
@@ -195,6 +193,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     {
         _undo.Clear();
         UndoCommand.NotifyCanExecuteChanged();
+        if (Workspace != ws) ResetExplorer();
         Workspace = ws;
         SourceText = source;
         GitHub = Origin(ws);
@@ -315,7 +314,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Analysis = null;
         GitHub = null;
         Changes.Stop();
-        Explorer.Clear();
+        ClearExplorer();
         Problems.Clear();
         ErrorCount = WarningCount = InfoCount = 0;
         IsProblemsOpen = false;
@@ -342,6 +341,9 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
                 break;
             case ExplorerKind.File when item.File is not null:
                 OpenFile(item.File.Path);
+                break;
+            case ExplorerKind.Header:
+                ToggleSection(item);
                 break;
         }
     }
@@ -392,11 +394,6 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
 
     [RelayCommand]
     private void ToggleProblems() => IsProblemsOpen = !IsProblemsOpen;
-
-    private void SelectExplorer(string id)
-    {
-        foreach (var e in Explorer) e.IsSelected = e.Id == id;
-    }
 
     // ---- editing ----------------------------------------------------------------------------------------------
 
@@ -516,101 +513,9 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     {
         IsDirty = Workspace?.Files.Any(f => f.IsDirty) == true;
         Document.IsDirty = Document.File?.IsDirty == true;
-        foreach (var e in Explorer)
+        foreach (var e in AllExplorerItems)
         {
             if (e.File is { } f) e.IsDirty = f.IsDirty;
-        }
-    }
-
-    // ---- explorer ---------------------------------------------------------------------------------------------
-
-    private void RebuildExplorer()
-    {
-        Explorer.Clear();
-        if (Workspace is not { } ws) return;
-        if (Changes.IsActive)
-        {
-            Explorer.Add(new ExplorerItem(ChangesId, ExplorerKind.Changes, "Changes", Glyphs.Compare, detail: Changes.Count.ToString()));
-        }
-
-        Explorer.Add(new ExplorerItem(OverviewId, ExplorerKind.Overview, "Overview", Glyphs.Overview));
-        Explorer.Add(new ExplorerItem(BlueprintId, ExplorerKind.Blueprint, "Blueprint", Glyphs.Blueprint));
-
-        var model = Analysis?.Model;
-        var files = ws.Files.OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
-
-        void Section(string title, IEnumerable<FactoryFile> items, Func<FactoryFile, string?>? detail = null, Func<FactoryFile, int>? indent = null, Func<FactoryFile, string>? label = null)
-        {
-            var list = items.ToList();
-            if (list.Count == 0) return;
-            Explorer.Add(new ExplorerItem("#h-" + title, ExplorerKind.Header, title.ToUpperInvariant(), "", detail: list.Count.ToString()));
-            foreach (var f in list)
-            {
-                Explorer.Add(new ExplorerItem(f.Path, ExplorerKind.File, label?.Invoke(f) ?? f.Name ?? f.FileName, DocumentViewModel.GlyphFor(f.Kind),
-                    indent?.Invoke(f) ?? 0, f, detail?.Invoke(f)));
-            }
-        }
-
-        Section("Factory", files.Where(f => f.Kind is FileKind.Factory or FileKind.Readme), label: f => f.FileName);
-        Section("Stage prompts", files.Where(f => f.Kind == FileKind.StagePrompt), label: f => f.FileName);
-
-        // Workers with their skills nested underneath.
-        var workers = files.Where(f => f.Kind == FileKind.Worker).ToList();
-        var workerSkills = files.Where(f => f.Kind == FileKind.WorkerSkill).ToList();
-        Section("Workers",
-            workers.SelectMany(w => workerSkills.Where(s => s.Group == w.Name).Prepend(w))
-                .Concat(workerSkills.Where(s => workers.All(w => w.Name != s.Group))),
-            detail: f => f.Kind == FileKind.Worker && model?.Workers.TryGetValue(f.Name ?? "", out var wm) == true && wm.EffectiveRole != "custom" ? wm.EffectiveRole : null,
-            indent: f => f.Kind == FileKind.WorkerSkill ? 1 : 0,
-            label: f => f.Kind == FileKind.WorkerSkill ? $"skill · {f.Name}" : f.Name ?? f.FileName);
-        Section("Automations", files.Where(f => f.Kind == FileKind.Automation));
-        Section("Runners", files.Where(f => f.Kind is FileKind.Runner or FileKind.Router));
-        Section("Webhooks", files.Where(f => f.Kind == FileKind.Webhook));
-        Section("Scorers", files.Where(f => f.Kind == FileKind.Scorer));
-        var suites = files.Where(f => f.Kind == FileKind.BenchmarkSuite).ToList();
-        var tasks = files.Where(f => f.Kind == FileKind.BenchmarkTask).ToList();
-        Section("Benchmarks",
-            suites.SelectMany(s => tasks.Where(t => t.Group == s.Name).Prepend(s)).Concat(tasks.Where(t => suites.All(s => s.Name != t.Group))),
-            indent: f => f.Kind == FileKind.BenchmarkTask ? 1 : 0,
-            label: f => f.Kind == FileKind.BenchmarkTask ? $"task · {f.Name}" : f.Name ?? f.FileName);
-        Section("Skills", files.Where(f => f.Kind is FileKind.Skill or FileKind.SkillAsset), label: f => f.Kind == FileKind.Skill ? f.Name ?? f.FileName : f.Path["skills/".Length..]);
-        Section("Imports", files.Where(f => f.Kind == FileKind.Import), label: f => "@" + (f.Name ?? f.FileName));
-        Section("Other files", files.Where(f => f.Kind == FileKind.Other), label: f => f.Path);
-        SelectExplorer(View switch
-        {
-            StudioView.Changes => ChangesId,
-            StudioView.Blueprint => BlueprintId,
-            StudioView.Document => Document.File?.Path ?? "",
-            _ => OverviewId,
-        });
-        UpdateExplorerBadges();
-        UpdateDirty();
-    }
-
-    private void UpdateExplorerBadges()
-    {
-        if (Analysis is not { } a) return;
-        if (Workspace is { } ws && Explorer.Count > 0 && Explorer.Count(e => e.File is not null) != ws.Files.Count)
-        {
-            RebuildExplorer();
-            return;
-        }
-
-        foreach (var e in Explorer)
-        {
-            switch (e.Kind)
-            {
-                case ExplorerKind.File:
-                    var diags = a.For(e.File!.Path).ToList();
-                    e.ErrorCount = diags.Count(d => d.Severity == Severity.Error);
-                    e.WarningCount = diags.Count(d => d.Severity == Severity.Warning);
-                    break;
-                case ExplorerKind.Blueprint when a.Model.Blueprint is { } bp:
-                    var bpd = a.For("factory.yaml").Where(d => DiagnosticMatch.InScope(d, bp.Root)).ToList();
-                    e.ErrorCount = bpd.Count(d => d.Severity == Severity.Error);
-                    e.WarningCount = bpd.Count(d => d.Severity == Severity.Warning);
-                    break;
-            }
         }
     }
 }

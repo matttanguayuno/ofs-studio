@@ -16,6 +16,9 @@ public enum DiffMark
 
     /// <summary>A sub-workflow whose own settings are the same but whose stages changed.</summary>
     ChangedInside,
+
+    /// <summary>The stage is the same, but something it uses changed: its worker, a skill, its runner, its prompt file.</summary>
+    Affected,
 }
 
 public static class DiffMarks
@@ -24,6 +27,7 @@ public static class DiffMarks
     {
         DiffMark.Added => "DiffAddedBrush",
         DiffMark.Removed => "DiffRemovedBrush",
+        DiffMark.Affected => "DiffAffectedBrush",
         _ => "DiffChangedBrush",
     };
 
@@ -31,6 +35,7 @@ public static class DiffMarks
     {
         DiffMark.Added => "DiffAddedTintBrush",
         DiffMark.Removed => "DiffRemovedTintBrush",
+        DiffMark.Affected => "DiffAffectedTintBrush",
         _ => "DiffChangedTintBrush",
     };
 
@@ -129,7 +134,13 @@ public sealed partial class StageNodeViewModel : ObservableObject
 
     public bool HasDiff => Diff != DiffMark.None;
 
-    public string DiffText => Diff switch
+    /// <summary>Overrides the tag's text, as in "Worker changed" on a stage whose worker changed.</summary>
+    public string? DiffNote { get; init; }
+
+    /// <summary>A longer explanation of the tag, shown on hover.</summary>
+    public string? DiffTooltip { get; init; }
+
+    public string DiffText => DiffNote ?? Diff switch
     {
         DiffMark.Added => "New",
         DiffMark.Removed => "Removed",

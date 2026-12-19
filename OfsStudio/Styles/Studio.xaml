@@ -39,6 +39,8 @@
       <SolidColorBrush x:Key="DiffRemovedTintBrush" Color="#FCE8E6" />
       <SolidColorBrush x:Key="DiffChangedBrush" Color="#B06F00" />
       <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#FFF3D6" />
+      <SolidColorBrush x:Key="DiffAffectedBrush" Color="#5B5BD6" />
+      <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#ECEBFC" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#7FA3FF" />
@@ -77,6 +79,8 @@
       <SolidColorBrush x:Key="DiffRemovedTintBrush" Color="#432020" />
       <SolidColorBrush x:Key="DiffChangedBrush" Color="#F2C14E" />
       <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#3A3017" />
+      <SolidColorBrush x:Key="DiffAffectedBrush" Color="#A5A6FF" />
+      <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#26264A" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="HighContrast">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#3B6FE0" />
@@ -115,6 +119,8 @@
       <SolidColorBrush x:Key="DiffRemovedTintBrush" Color="#FCE8E6" />
       <SolidColorBrush x:Key="DiffChangedBrush" Color="#B06F00" />
       <SolidColorBrush x:Key="DiffChangedTintBrush" Color="#FFF3D6" />
+      <SolidColorBrush x:Key="DiffAffectedBrush" Color="#5B5BD6" />
+      <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#ECEBFC" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -134,6 +140,49 @@
     <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
     <Setter Property="CharacterSpacing" Value="80" />
     <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Type scale for pages: a big title, section headings with a one-line hint, and headings inside panels. -->
+  <Style x:Key="PageTitleTextStyle" TargetType="TextBlock" BasedOn="{StaticResource HeadlineMedium}">
+    <Setter Property="FontSize" Value="30" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="PageIntroTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyLarge}">
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="HeadingTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleLarge}">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="HeadingHintTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyMedium}">
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="PanelHeadingTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleSmall}">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+  </Style>
+
+  <!-- A small colored word above a title, naming what the page is about (Factory, Worker, Stage). -->
+  <Style x:Key="EyebrowTextStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelMedium}">
+    <Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CharacterSpacing" Value="40" />
+  </Style>
+
+  <!-- A titled block in a side panel, set apart from the one above by a thin line. -->
+  <Style x:Key="PanelSectionStyle" TargetType="StackPanel">
+    <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="0,18,0,0" />
   </Style>
 
   <Style x:Key="FieldLabelTextStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelMedium}">
@@ -468,6 +517,54 @@
   </Style>
 
   <!-- List items without selection chrome: selection is drawn by the item template. -->
+  <!-- Left-menu lines: a soft highlight under the pointer, inset like the selection. -->
+  <Style x:Key="MenuListViewItemStyle" TargetType="ListViewItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListViewItem">
+          <Grid>
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters>
+                    <Setter Target="Hover.Opacity" Value="0.06" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters>
+                    <Setter Target="Hover.Opacity" Value="0.1" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Selected" />
+                <VisualState x:Name="PointerOverSelected">
+                  <VisualState.Setters>
+                    <Setter Target="Hover.Opacity" Value="0.06" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="PressedSelected">
+                  <VisualState.Setters>
+                    <Setter Target="Hover.Opacity" Value="0.1" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="Hover" Margin="8,1,8,1" Background="{ThemeResource OnSurfaceBrush}" CornerRadius="6" Opacity="0" IsHitTestVisible="False" />
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="PlainListViewItemStyle" TargetType="ListViewItem">
     <Setter Property="Padding" Value="0" />
     <Setter Property="Margin" Value="0" />

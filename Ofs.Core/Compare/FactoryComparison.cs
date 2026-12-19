@@ -53,6 +53,15 @@ public sealed class StageChange(string name, ChangeKind kind, BlueprintStage? be
     public int InsideCount { get; internal set; }
 }
 
+/// <summary>
+/// Something a stage depends on that changed although the stage itself did not: its worker, that worker's skills or
+/// runner, its prompt file, or an automation that starts it.
+/// </summary>
+/// <param name="Kind">Worker, Skill, Runner, Prompt or Automation.</param>
+/// <param name="Text">What changed, in words: "Worker implementer changed".</param>
+/// <param name="FilePath">The file to show the text changes of.</param>
+public sealed record RelatedChange(string Kind, string Text, string FilePath);
+
 /// <summary>A transition, from a stage name (or <see cref="FactoryComparison.StartKey"/>) to a target.</summary>
 /// <param name="Edge">The transition in the merged scope (the instance the diagram is drawn from).</param>
 public sealed record EdgeChange(string From, string Target, ChangeKind Kind, string? WhenBefore, string? WhenAfter, BlueprintEdge Edge);
@@ -66,6 +75,7 @@ public sealed class ScopeComparison
     private readonly Dictionary<string, StageChange> _stages = new(StringComparer.Ordinal);
     private readonly List<EdgeChange> _edges = [];
     private readonly Dictionary<BlueprintEdge, EdgeChange> _byEdge = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, List<RelatedChange>> _related = new(StringComparer.Ordinal);
 
     internal ScopeComparison(BlueprintScope merged, BlueprintScope? before, BlueprintScope? after, ScopeComparison? parent)
     {
@@ -101,6 +111,15 @@ public sealed class ScopeComparison
 
     public StageChange? StageState(string name) => _stages.GetValueOrDefault(name);
 
+    /// <summary>
+    /// What a stage (or <see cref="FactoryComparison.StartKey"/>, for the worker that leads this level) depends on
+    /// and was changed: empty when nothing it uses changed.
+    /// </summary>
+    public IReadOnlyList<RelatedChange> Related(string stage) => _related.TryGetValue(stage, out var list) ? list : [];
+
+    /// <summary>The stages (and Start) with related changes.</summary>
+    public IEnumerable<string> WithRelated => _related.Keys;
+
     /// <summary>The first change between two stages (there can be several transitions with different conditions).</summary>
     public EdgeChange? EdgeState(string from, string target) => _edges.FirstOrDefault(e => e.From == from && e.Target == target);
 
@@ -116,6 +135,12 @@ public sealed class ScopeComparison
         : _stages.TryGetValue(e.From, out var s) && s.Kind != ChangeKind.Changed;
 
     internal void Add(StageChange change) => _stages[change.Name] = change;
+
+    internal void Add(string stage, RelatedChange change)
+    {
+        if (!_related.TryGetValue(stage, out var list)) _related[stage] = list = [];
+        if (!list.Contains(change)) list.Add(change);
+    }
 
     internal void Add(EdgeChange change)
     {
@@ -170,6 +195,9 @@ public sealed class FactoryComparison
 
     public List<FileChange> Files { get; } = [];
 
+    /// <summary>Shared skills (<c>skills/**</c>) that changed: every worker can use them, so no single stage is marked.</summary>
+    public List<RelatedChange> SharedSkills { get; } = [];
+
     public List<ChangeItem> Items { get; } = [];
 
     public bool IsEmpty => Files.Count == 0;
@@ -187,6 +215,7 @@ public sealed class FactoryComparison
         c.CompareResources();
         c.CompareSettings();
         c.AddOtherFiles();
+        c.FindRelated();
         var order = s_groups.Select((g, i) => (g, i)).ToDictionary(x => x.g, x => x.i);
         var sorted = c.Items.Select((item, i) => (item, i)).OrderBy(x => order.GetValueOrDefault(x.item.Group, 99)).ThenBy(x => x.i).Select(x => x.item).ToList();
         c.Items.Clear();
@@ -425,6 +454,76 @@ public sealed class FactoryComparison
             if (owner?.Kind is ChangeKind.Added or ChangeKind.Removed) continue;
             AddScopeItems(child);
         }
+    }
+
+    // ---- what stages depend on ---------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Marks the stages whose worker, worker skills, runner, prompt file or starting automation changed, so a
+    /// change made outside factory.yaml still shows where it lands on the blueprint.
+    /// </summary>
+    private void FindRelated()
+    {
+        var changed = Files.ToDictionary(f => f.Path, StringComparer.Ordinal);
+
+        string Verb(FileChange f, string what) => f.Kind switch
+        {
+            ChangeKind.Added => $"{what} is new",
+            ChangeKind.Removed => $"{what} was removed",
+            _ => $"{what} changed",
+        };
+
+        foreach (var skill in Files.Where(f => f.Path.StartsWith("skills/", StringComparison.Ordinal)).GroupBy(f => f.Path.Split('/')[1]))
+        {
+            var f = skill.FirstOrDefault(x => x.Path.EndsWith("/SKILL.md", StringComparison.Ordinal)) ?? skill.First();
+            SharedSkills.Add(new RelatedChange("Skill", Verb(f, $"Shared skill {skill.Key}"), f.Path));
+        }
+
+        if (Blueprint is null || changed.Count == 0) return;
+
+        WorkerModel? Worker(string? name) => name is null ? null : After.Workers.GetValueOrDefault(name) ?? Before.Workers.GetValueOrDefault(name);
+
+        void AddWorker(ScopeComparison scope, string key, string? workerName)
+        {
+            if (workerName is null) return;
+            var worker = Worker(workerName);
+            var folder = $"workers/{workerName}/";
+            if (worker is not null && changed.TryGetValue(worker.Path, out var wf)) scope.Add(key, new RelatedChange("Worker", Verb(wf, $"Worker {workerName}"), wf.Path));
+
+            foreach (var skill in Files.Where(f => f.Path.StartsWith(folder + "skills/", StringComparison.Ordinal)).GroupBy(f => f.Path[(folder.Length + "skills/".Length)..].Split('/')[0]))
+            {
+                var f = skill.FirstOrDefault(x => x.Path.EndsWith("/SKILL.md", StringComparison.Ordinal)) ?? skill.First();
+                scope.Add(key, new RelatedChange("Skill", Verb(f, $"Skill {skill.Key} of {workerName}"), f.Path));
+            }
+
+            var runner = worker?.Runner ?? After.WorkerDefaults.Str("runner");
+            if (runner is not null && (After.Runners.GetValueOrDefault(runner) ?? Before.Runners.GetValueOrDefault(runner)) is { } rm
+                && changed.TryGetValue(rm.Path, out var rf))
+                scope.Add(key, new RelatedChange("Runner", Verb(rf, $"Runner {runner}, used by {workerName},"), rf.Path));
+        }
+
+        void AddAutomations(ScopeComparison scope, string key, Func<AutomationModel, bool> targets)
+        {
+            foreach (var a in After.Automations.Concat(Before.Automations.Where(b => After.Automations.All(x => x.Path != b.Path))))
+            {
+                if (targets(a) && changed.TryGetValue(a.Path, out var af)) scope.Add(key, new RelatedChange("Automation", Verb(af, $"Automation {a.Name}"), af.Path));
+            }
+        }
+
+        foreach (var scope in Blueprint.All())
+        {
+            AddWorker(scope, StartKey, scope.Merged.Worker);
+            foreach (var st in scope.Merged.Stages)
+            {
+                if (scope.StageState(st.Name)?.Kind is ChangeKind.Added or ChangeKind.Removed) continue;
+                if (st.Kind != StageKind.Imported) AddWorker(scope, st.Name, st.Worker);
+                if (st.PromptFile is { } pf && changed.TryGetValue(pf, out var pfc)) scope.Add(st.Name, new RelatedChange("Prompt", Verb(pfc, $"Prompt {pf}"), pf));
+                AddAutomations(scope, st.Name, a => a.Stage == st.Name);
+            }
+        }
+
+        // Automations that hand work to a worker rather than a stage start at the top of the blueprint.
+        AddAutomations(Blueprint, StartKey, a => a.Stage is null && (a.Worker is null || a.Worker == Blueprint.Merged.Worker));
     }
 
     // ---- resources ----------------------------------------------------------------------------------------------

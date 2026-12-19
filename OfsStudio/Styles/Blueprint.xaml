@@ -7,6 +7,7 @@
   <conv:BoolToObjectConverter x:Key="LabelBorderConverter" TrueValue="{ThemeResource EdgeHighlightBrush}" FalseValue="{ThemeResource OutlineVariantBrush}" />
   <conv:BoolToObjectConverter x:Key="SelectionBackgroundConverter" TrueValue="{ThemeResource SelectionTintBrush}" FalseValue="Transparent" />
   <conv:BoolToObjectConverter x:Key="SelectionForegroundConverter" TrueValue="{ThemeResource PrimaryBrush}" FalseValue="{ThemeResource OnSurfaceVariantBrush}" />
+  <conv:BoolToObjectConverter x:Key="SelectionTextConverter" TrueValue="{ThemeResource PrimaryBrush}" FalseValue="{ThemeResource OnSurfaceBrush}" />
   <conv:BoolToObjectConverter x:Key="LabelForegroundConverter" TrueValue="{ThemeResource OnSurfaceBrush}" FalseValue="{ThemeResource OnSurfaceVariantBrush}" />
 
   <DataTemplate x:Key="StageChipTemplate">
@@ -124,8 +125,8 @@
       <!-- On a comparison: an outline and a tag saying what happened to this stage. -->
       <Border BorderBrush="{Binding DiffBrush}" BorderThickness="2" CornerRadius="{StaticResource CardCornerRadius}" IsHitTestVisible="False"
               Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" />
-      <Border Margin="12,-10,0,0" Padding="7,1,7,1" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding DiffBrush}" CornerRadius="9" IsHitTestVisible="False"
-              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}">
+      <Border Margin="12,-10,0,0" Padding="7,1,7,1" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding DiffBrush}" CornerRadius="9"
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" ToolTipService.ToolTip="{Binding DiffTooltip}">
         <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="{Binding DiffText}" />
       </Border>
     </Grid>
@@ -156,12 +157,12 @@
           <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelLarge}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="120" />
         </StackPanel>
       </Border>
-      <!-- On a comparison, Start is marked when the worker leading this level changed. -->
+      <!-- On a comparison, Start is marked when the worker leading this level (or what it uses) changed. -->
       <Border Margin="-3" BorderBrush="{Binding DiffBrush}" BorderThickness="2" CornerRadius="25" IsHitTestVisible="False"
               Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" />
       <Border Margin="0,-12,0,0" Padding="7,1,7,1" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{Binding DiffBrush}" CornerRadius="9"
-              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" ToolTipService.ToolTip="The worker that leads this level changed">
-        <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="Lead changed" />
+              Visibility="{Binding HasDiff, Converter={StaticResource BoolToVisibility}}" ToolTipService.ToolTip="{Binding DiffTooltip}">
+        <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Style="{StaticResource LabelSmall}" Text="{Binding DiffText}" />
       </Border>
     </Grid>
   </DataTemplate>

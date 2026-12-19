@@ -7,35 +7,83 @@
       Background="{ThemeResource BackgroundBrush}">
 
   <Page.Resources>
+    <!-- The factory's pages: Overview, Blueprint, and Changes while comparing. -->
+    <DataTemplate x:Key="PageItemTemplate" x:DataType="vm:ExplorerItem">
+      <Border Margin="8,1,8,1" Padding="12,8,10,8" Background="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionBackgroundConverter}}" CornerRadius="8">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon FontSize="16" Foreground="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionForegroundConverter}}" Glyph="{x:Bind Glyph}" />
+          <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="14.5" FontWeight="SemiBold"
+                     Foreground="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionTextConverter}}" Text="{x:Bind Label}" />
+          <Border Grid.Column="2" Padding="7,1,7,1" VerticalAlignment="Center" Background="{ThemeResource PrimaryBrush}" CornerRadius="9" Visibility="{x:Bind HasDetail}">
+            <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource OnPrimaryBrush}" Style="{StaticResource LabelSmall}" Text="{x:Bind Detail}" />
+          </Border>
+          <Border Grid.Column="3" MinWidth="18" Height="18" Padding="5,0,5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="9" UseLayoutRounding="False" Visibility="{x:Bind HasErrors, Mode=OneWay}">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Text="{x:Bind ErrorText, Mode=OneWay}" UseLayoutRounding="False" />
+          </Border>
+          <FontIcon Grid.Column="3" FontSize="13" Foreground="{ThemeResource WarningBrush}" Glyph="&#xE7BA;" Visibility="{x:Bind HasWarningsOnly, Mode=OneWay}" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <!-- The factory's contents: sections that open and close, small labels, and files. -->
     <DataTemplate x:Key="ExplorerItemTemplate" x:DataType="vm:ExplorerItem">
       <Grid>
-        <Grid Margin="16,16,12,4" Visibility="{x:Bind IsHeader}">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind Label}" />
-          <TextBlock HorizontalAlignment="Right" Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind Detail}" />
+        <!-- Section -->
+        <Grid Margin="8,4,8,0" Padding="8,8,10,8" ColumnSpacing="9" Visibility="{x:Bind IsHeader}"
+              AutomationProperties.Name="{x:Bind Label}" AutomationProperties.ItemStatus="{x:Bind ExpandedText, Mode=OneWay}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon FontSize="9" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind ChevronGlyph, Mode=OneWay}" />
+          <FontIcon Grid.Column="1" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind Glyph}" />
+          <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13.5" FontWeight="SemiBold" Text="{x:Bind Label}" />
+          <TextBlock Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelMedium}" Text="{x:Bind Detail}" />
+          <Border Grid.Column="4" MinWidth="18" Height="18" Padding="5,0,5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="9" UseLayoutRounding="False" Visibility="{x:Bind ShowsErrors, Mode=OneWay}">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Text="{x:Bind ErrorText, Mode=OneWay}" UseLayoutRounding="False" />
+          </Border>
+          <FontIcon Grid.Column="4" FontSize="13" Foreground="{ThemeResource WarningBrush}" Glyph="&#xE7BA;" Visibility="{x:Bind ShowsWarnings, Mode=OneWay}" />
         </Grid>
-        <Border Margin="8,1,8,1"
-                Padding="10,6,8,6"
+
+        <!-- Small label inside a section -->
+        <TextBlock Margin="{x:Bind CaptionMargin}" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelMedium}" Text="{x:Bind Label}" Visibility="{x:Bind IsCaption}" />
+
+        <!-- Nothing matches the filter -->
+        <TextBlock Margin="24,12,16,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" TextWrapping="Wrap" Visibility="{x:Bind IsEmpty}" />
+
+        <!-- File -->
+        <Border Margin="8,1,8,1" Padding="29,5,10,5"
                 Background="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionBackgroundConverter}}"
                 CornerRadius="6"
+                ToolTipService.ToolTip="{x:Bind Tooltip}"
                 Visibility="{x:Bind IsEntry}">
-          <Grid Margin="{x:Bind IndentMargin}" ColumnSpacing="10">
+          <Grid Margin="{x:Bind IndentMargin}" ColumnSpacing="9">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="14" />
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <FontIcon FontSize="14" Foreground="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionForegroundConverter}}" Glyph="{x:Bind Glyph}" />
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{x:Bind Dot}" Visibility="{x:Bind HasDot}" />
+            <FontIcon FontSize="12" Foreground="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionForegroundConverter}}" Glyph="{x:Bind Glyph}" Visibility="{x:Bind HasGlyph}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-              <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyMedium}" Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" />
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyMedium}" Text="{x:Bind Label}" TextTrimming="CharacterEllipsis"
+                         Foreground="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionTextConverter}}" />
               <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{ThemeResource PrimaryBrush}" Visibility="{x:Bind IsDirty, Mode=OneWay}" />
             </StackPanel>
-            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelSmall}" Text="{x:Bind Detail}" Visibility="{x:Bind HasDetail}" />
             <!-- No layout rounding here: at browser zooms like 90% it nudged the number off-center by a pixel or two. -->
-            <Border Grid.Column="3" MinWidth="18" Height="18" Padding="5,0,5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="9" UseLayoutRounding="False" Visibility="{x:Bind HasErrors, Mode=OneWay}">
+            <Border Grid.Column="2" MinWidth="18" Height="18" Padding="5,0,5,0" Background="{ThemeResource ErrorBrush}" CornerRadius="9" UseLayoutRounding="False" Visibility="{x:Bind HasErrors, Mode=OneWay}">
               <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Text="{x:Bind ErrorText, Mode=OneWay}" UseLayoutRounding="False" />
             </Border>
-            <FontIcon Grid.Column="3" FontSize="13" Foreground="{ThemeResource WarningBrush}" Glyph="&#xE7BA;" Visibility="{x:Bind HasWarningsOnly, Mode=OneWay}" />
+            <FontIcon Grid.Column="2" FontSize="13" Foreground="{ThemeResource WarningBrush}" Glyph="&#xE7BA;" Visibility="{x:Bind HasWarningsOnly, Mode=OneWay}" />
           </Grid>
         </Border>
       </Grid>
@@ -151,23 +199,8 @@
             <TextBlock Text="How it works" />
           </StackPanel>
         </Button>
-        <Button x:Name="SamplesButton" Style="{StaticResource GhostButtonStyle}" AutomationProperties.Name="Open a sample factory">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <FontIcon FontSize="14" Glyph="&#xE8F1;" />
-            <TextBlock Text="Samples" />
-            <FontIcon FontSize="10" Glyph="&#xE70D;" />
-          </StackPanel>
-          <Button.Flyout>
-            <MenuFlyout x:Name="SamplesFlyout" Placement="BottomEdgeAlignedRight" />
-          </Button.Flyout>
-        </Button>
-        <Button Command="{x:Bind ViewModel.NewFactoryCommand}" Style="{StaticResource GhostButtonStyle}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <FontIcon FontSize="14" Glyph="&#xE710;" />
-            <TextBlock Text="New" />
-          </StackPanel>
-        </Button>
-        <Button Style="{StaticResource GhostButtonStyle}" AutomationProperties.Name="Open a factory">
+        <!-- One menu for everything that opens or starts a factory. -->
+        <Button Style="{StaticResource GhostButtonStyle}" AutomationProperties.Name="Open or start a factory" ToolTipService.ToolTip="Open or start a factory">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon FontSize="14" Glyph="&#xE838;" />
             <TextBlock Text="Open" />
@@ -175,6 +208,12 @@
           </StackPanel>
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuFlyoutItem Command="{x:Bind ViewModel.NewFactoryCommand}" Text="Start from scratch">
+                <MenuFlyoutItem.Icon>
+                  <FontIcon Glyph="&#xE710;" />
+                </MenuFlyoutItem.Icon>
+              </MenuFlyoutItem>
+              <MenuFlyoutSeparator />
               <MenuFlyoutItem Command="{x:Bind ViewModel.OpenFolderCommand}" Text="Folder on this computer…">
                 <MenuFlyoutItem.Icon>
                   <FontIcon Glyph="&#xE838;" />
@@ -185,6 +224,12 @@
                   <FontIcon Glyph="&#xE753;" />
                 </MenuFlyoutItem.Icon>
               </MenuFlyoutItem>
+              <MenuFlyoutSeparator />
+              <MenuFlyoutSubItem x:Name="SamplesMenu" Text="Samples">
+                <MenuFlyoutSubItem.Icon>
+                  <FontIcon Glyph="&#xE8F1;" />
+                </MenuFlyoutSubItem.Icon>
+              </MenuFlyoutSubItem>
             </MenuFlyout>
           </Button.Flyout>
         </Button>
@@ -209,20 +254,49 @@
     <!-- Workspace -->
     <Grid Grid.Row="1" Visibility="{x:Bind ViewModel.HasWorkspace, Mode=OneWay}">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="256" />
+        <ColumnDefinition Width="264" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- Explorer -->
+      <!-- Left menu: the factory's pages, then its contents in sections that start closed -->
       <Grid Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,0">
-        <ListView Padding="0,8,0,16"
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ListView Padding="0,10,0,10"
                   IsItemClickEnabled="True"
-                  ItemContainerStyle="{StaticResource PlainListViewItemStyle}"
+                  ItemContainerStyle="{StaticResource MenuListViewItemStyle}"
+                  ItemTemplate="{StaticResource PageItemTemplate}"
+                  ItemsSource="{x:Bind ViewModel.Pages}"
+                  ScrollViewer.VerticalScrollMode="Disabled"
+                  SelectionMode="None"
+                  utu:CommandExtensions.Command="{x:Bind ViewModel.SelectExplorerItemCommand}"
+                  AutomationProperties.Name="Pages" />
+
+        <StackPanel Grid.Row="1" Padding="16,2,16,6" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0" Spacing="10">
+          <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelLarge}" Text="What's inside" />
+          <Grid>
+            <TextBox Padding="30,6,30,6" PlaceholderText="Filter by name" Style="{StaticResource CompactTextBoxStyle}"
+                     Text="{x:Bind ViewModel.ExplorerFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Filter the factory's files by name" />
+            <FontIcon Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE721;" IsHitTestVisible="False" />
+            <Button Margin="0,0,2,0" Padding="6" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="0" Command="{x:Bind ViewModel.ClearExplorerFilterCommand}" Style="{StaticResource ToolIconButtonStyle}"
+                    Visibility="{x:Bind ViewModel.HasExplorerFilter, Mode=OneWay}" AutomationProperties.Name="Clear the filter" ToolTipService.ToolTip="Clear">
+              <FontIcon FontSize="10" Glyph="&#xE711;" />
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <ListView Grid.Row="2" Padding="0,0,0,16"
+                  IsItemClickEnabled="True"
+                  ItemContainerStyle="{StaticResource MenuListViewItemStyle}"
                   ItemTemplate="{StaticResource ExplorerItemTemplate}"
                   ItemsSource="{x:Bind ViewModel.Explorer}"
                   SelectionMode="None"
                   utu:CommandExtensions.Command="{x:Bind ViewModel.SelectExplorerItemCommand}"
-                  AutomationProperties.Name="Factory files" />
+                  AutomationProperties.Name="Factory contents" />
       </Grid>
 
       <Grid Grid.Column="1">
@@ -244,7 +318,7 @@
           </Grid.RowDefinitions>
           <Grid Padding="16,8,8,4">
             <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-              <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="PROBLEMS" VerticalAlignment="Center" />
+              <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="Problems" VerticalAlignment="Center" />
               <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" VerticalAlignment="Center">
                 <Run Text="{x:Bind ViewModel.ErrorText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{x:Bind ViewModel.WarningText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{x:Bind ViewModel.InfoText, Mode=OneWay}" />
               </TextBlock>

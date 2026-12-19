@@ -98,12 +98,12 @@
 
   <Grid Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0">
     <ScrollViewer>
-      <StackPanel Padding="20,18,20,28" Spacing="16">
+      <StackPanel Padding="22,20,22,28" Spacing="20">
         <!-- Header -->
-        <StackPanel Spacing="4">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind ViewModel.KindText, Mode=OneWay}" />
+        <StackPanel Spacing="6">
+          <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="{x:Bind ViewModel.KindText, Mode=OneWay}" />
           <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleLarge}" Text="{x:Bind ViewModel.Heading, Mode=OneWay}" TextWrapping="Wrap" />
-          <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.ExecutionText, Mode=OneWay}" TextWrapping="Wrap" />
+          <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.ExecutionText, Mode=OneWay}" TextWrapping="Wrap" />
         </StackPanel>
 
         <!-- Scope -->
@@ -177,9 +177,9 @@
         </StackPanel>
 
         <!-- Transitions -->
-        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasTransitions, Mode=OneWay}">
+        <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasTransitions, Mode=OneWay}">
           <Grid>
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleTextStyle}" Text="TRANSITIONS" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource PanelHeadingTextStyle}" Text="Where work goes next" />
             <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AddTransitionCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <FontIcon FontSize="11" Glyph="&#xE710;" />
@@ -191,9 +191,9 @@
         </StackPanel>
 
         <!-- Gates -->
-        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.IsStage, Mode=OneWay}">
+        <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.IsStage, Mode=OneWay}">
           <Grid>
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleTextStyle}" Text="HUMAN GATES" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource PanelHeadingTextStyle}" Text="Human gates" />
             <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AddGateCommand, Mode=OneWay}" Style="{StaticResource LinkButtonStyle}" FontSize="12">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <FontIcon FontSize="11" Glyph="&#xE710;" />
@@ -206,14 +206,14 @@
         </StackPanel>
 
         <!-- Problems -->
-        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="PROBLEMS" />
+        <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}">
+          <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="Problems" />
           <ItemsControl ItemTemplate="{StaticResource InspectorProblemTemplate}" ItemsSource="{x:Bind ViewModel.Problems, Mode=OneWay}" />
         </StackPanel>
 
         <!-- Worker settings -->
-        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasWorkerSettings, Mode=OneWay}">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="WORKER SETTINGS" />
+        <StackPanel Spacing="10" Style="{StaticResource PanelSectionStyle}" Visibility="{x:Bind ViewModel.HasWorkerSettings, Mode=OneWay}">
+          <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="Worker settings" />
           <ItemsControl ItemTemplate="{StaticResource SettingRowTemplate}" ItemsSource="{x:Bind ViewModel.WorkerSettings, Mode=OneWay}" />
         </StackPanel>
 

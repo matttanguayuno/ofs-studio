@@ -7,9 +7,9 @@
   <UserControl.Resources>
     <DataTemplate x:Key="ChangeRowTemplate" x:DataType="vm:ChangeRow">
       <Grid>
-        <Grid Margin="16,16,14,4" Visibility="{x:Bind IsHeader}">
-          <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind Title}" />
-          <TextBlock HorizontalAlignment="Right" Style="{StaticResource SectionTitleTextStyle}" Text="{x:Bind Count}" />
+        <Grid Margin="18,18,16,6" Visibility="{x:Bind IsHeader}">
+          <TextBlock Style="{StaticResource PanelHeadingTextStyle}" Text="{x:Bind Title}" />
+          <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" FontWeight="SemiBold" Style="{StaticResource LabelMedium}" Text="{x:Bind Count}" />
         </Grid>
         <Border Margin="8,1,8,1" Padding="10,7,10,7" Background="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionBackgroundConverter}}" CornerRadius="6" Visibility="{x:Bind IsEntry}">
           <Grid ColumnSpacing="10">
@@ -159,6 +159,10 @@
               <Rectangle Width="14" Height="3" VerticalAlignment="Center" Fill="{ThemeResource DiffChangedBrush}" RadiusX="1.5" RadiusY="1.5" />
               <TextBlock Style="{StaticResource BodySmall}" Text="changed" />
             </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" ToolTipService.ToolTip="The stage is the same, but its worker, a skill, its runner, its prompt file or an automation that starts it changed">
+              <Rectangle Width="14" Height="3" VerticalAlignment="Center" Fill="{ThemeResource DiffAffectedBrush}" RadiusX="1.5" RadiusY="1.5" />
+              <TextBlock Style="{StaticResource BodySmall}" Text="uses a change" />
+            </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
             <Button Command="{x:Bind ViewModel.ShowFactoryTextCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}" ToolTipService.ToolTip="The lines of factory.yaml that changed">
@@ -213,6 +217,23 @@
               <TextBlock FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="{x:Bind ViewModel.DetailTitle, Mode=OneWay}" />
               <TextBlock Margin="0,0,0,6" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.DetailText, Mode=OneWay}" TextWrapping="Wrap" />
               <ItemsControl ItemTemplate="{StaticResource FieldRowTemplate}" ItemsSource="{x:Bind ViewModel.DetailFields, Mode=OneWay}" />
+              <ItemsControl Margin="0,0,0,8" ItemsSource="{x:Bind ViewModel.DetailRelated, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasDetailRelated, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RelatedRow">
+                    <Grid Margin="0,0,0,8" Padding="10,8,8,8" Background="{ThemeResource DiffAffectedTintBrush}" CornerRadius="6" ColumnSpacing="8">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Style="{StaticResource BodyMedium}" Text="{x:Bind Text}" TextWrapping="Wrap" />
+                        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource CodeTextStyle}" FontSize="11" Text="{x:Bind FilePath}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <Button Grid.Column="1" VerticalAlignment="Center" Command="{x:Bind OpenCommand}" CommandParameter="{x:Bind FilePath}" Style="{StaticResource LinkButtonStyle}" Content="See it" ToolTipService.ToolTip="Show the lines that changed" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
           </ScrollViewer>
         </Border>

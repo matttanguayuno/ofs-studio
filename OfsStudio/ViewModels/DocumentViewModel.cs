@@ -146,14 +146,14 @@ public sealed partial class DocumentViewModel : ObservableObject
                 if (w.Skills.Count > 0) Details.Add(new SettingRow("skills", string.Join(", ", w.Skills.Select(s => s.Name)), "", false));
                 var stages = model?.Blueprint?.AllStages().Where(s => s.Worker == w.Name).Select(s => s.Name).ToList() ?? [];
                 if (stages.Count > 0) Details.Add(new SettingRow("stages", string.Join(", ", stages), "", false));
-                EffectiveTitle = "EFFECTIVE SETTINGS";
+                EffectiveTitle = "Effective settings";
                 foreach (var s in EffectiveSettings.ForWorker(model!, w)) Effective.Add(new SettingRow(s.Setting, s.Value, s.Source, s.IsOverride));
                 break;
             case AutomationModel a:
                 Details.Add(new SettingRow("enabled", a.Enabled ? "yes" : "no", "", false));
                 Details.Add(new SettingRow("target", a.Stage is { } st ? $"stage {st}" : $"worker {a.Worker ?? model?.Foreman?.Name ?? "foreman"}", "", false));
                 foreach (var t in a.Triggers) Details.Add(new SettingRow("trigger", t.Summary, "", false));
-                EffectiveTitle = "EFFECTIVE SETTINGS";
+                EffectiveTitle = "Effective settings";
                 foreach (var s in EffectiveSettings.ForAutomation(model!, a)) Effective.Add(new SettingRow(s.Setting, s.Value, s.Source, s.IsOverride));
                 break;
             case RunnerModel r:
