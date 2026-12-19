@@ -27,17 +27,67 @@ public sealed partial class OverviewView : UserControl
         Bindings.Update();
         ShowMap();
         BuildAlso();
+        BuildRepos();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(OverviewViewModel.Map)) ShowMap();
         else if (e.PropertyName == nameof(OverviewViewModel.Also)) BuildAlso();
+        else if (e.PropertyName == nameof(OverviewViewModel.Repositories)) BuildRepos();
     }
 
     private void ShowMap()
     {
         if (ViewModel is { } vm) Map.Show(vm.Model, vm.Map, vm.Palette);
+    }
+
+    /// <summary>"Works on": a pill per repository, opening its web page when the code forge is known.</summary>
+    private void BuildRepos()
+    {
+        RepoRow.Children.Clear();
+        if (ViewModel is not { } vm || vm.Repositories.Count == 0)
+        {
+            RepoRow.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        RepoRow.Visibility = Visibility.Visible;
+        RepoRow.Children.Add(new TextBlock
+        {
+            Text = "Works on",
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)Application.Current.Resources["OnSurfaceVariantBrush"],
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 4, 0),
+            Style = (Style)Application.Current.Resources["BodyMedium"],
+        });
+
+        foreach (var repo in vm.Repositories)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            row.Children.Add(new FontIcon { Glyph = Glyphs.Repo, FontSize = 14, Foreground = (Brush)Application.Current.Resources["PrimaryBrush"], VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = repo.Slug, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            if (repo.Deferred) row.Children.Add(new TextBlock { Text = "deferred", FontSize = 12, Foreground = (Brush)Application.Current.Resources["OnSurfaceVariantBrush"], VerticalAlignment = VerticalAlignment.Center });
+            if (repo.Url is not null) row.Children.Add(new FontIcon { Glyph = Glyphs.External, FontSize = 11, Foreground = (Brush)Application.Current.Resources["OnSurfaceVariantBrush"], VerticalAlignment = VerticalAlignment.Center });
+
+            var button = new Button
+            {
+                Style = (Style)Application.Current.Resources["MapNodeButtonStyle"],
+                Content = row,
+                CornerRadius = new CornerRadius(17),
+                Padding = new Thickness(12, 6, 14, 7),
+            };
+            AutomationProperties.SetName(button, repo.Url is null ? repo.Slug : $"{repo.Slug}, opens on the web");
+            ToolTipService.SetToolTip(button, repo.Url ?? "Declared in factory.yaml");
+            var url = repo.Url;
+            button.Click += async (_, _) =>
+            {
+                if (url is not null) await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+                else vm.OpenCommand.Execute("factory.yaml");
+            };
+            RepoRow.Children.Add(button);
+        }
     }
 
     /// <summary>"Also in this factory": the blueprint, then a pill per kind of part the map does not draw.</summary>

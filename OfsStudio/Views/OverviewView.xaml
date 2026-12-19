@@ -9,6 +9,8 @@
         <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="FACTORY" />
         <TextBlock Style="{StaticResource PageTitleTextStyle}" Text="{x:Bind ViewModel.Name, Mode=OneWay}" TextWrapping="Wrap" />
         <TextBlock MaxWidth="780" HorizontalAlignment="Left" Style="{StaticResource PageIntroTextStyle}" Text="{x:Bind ViewModel.Description, Mode=OneWay}" />
+        <!-- The repositories the factory works on -->
+        <controls:WrapPanel x:Name="RepoRow" Margin="0,6,0,0" HorizontalSpacing="8" VerticalSpacing="8" />
       </StackPanel>
 
       <Grid>

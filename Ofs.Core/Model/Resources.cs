@@ -42,6 +42,21 @@ public abstract class Resource
 public sealed record RepositoryRef(string Owner, string Name, string? CodeForge, bool Deferred, int Line)
 {
     public string Slug => $"{Owner}/{Name}";
+
+    /// <summary>
+    /// The repository's web page, when its code forge (its own, or the factory's only one) has known URLs; otherwise null.
+    /// </summary>
+    public string? WebUrl(IReadOnlyList<string> factoryForges)
+    {
+        var forge = CodeForge ?? (factoryForges.Count == 1 ? factoryForges[0] : null);
+        return forge?.Trim().ToLowerInvariant() switch
+        {
+            "github" => $"https://github.com/{Slug}",
+            "gitlab" => $"https://gitlab.com/{Slug}",
+            "bitbucket" => $"https://bitbucket.org/{Slug}",
+            _ => null,
+        };
+    }
 }
 
 public sealed class WorkerModel(FactoryFile file, ParsedYaml? yaml, string? body) : Resource(file, yaml, body)

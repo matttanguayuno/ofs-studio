@@ -8,6 +8,9 @@ namespace OfsStudio.ViewModels;
 /// <summary>One file listed under a pill of the Overview's "Also in this factory" row.</summary>
 public sealed record AlsoEntry(string Title, string? Detail, string Path);
 
+/// <summary>A repository the factory works on, with its web page when the code forge is known.</summary>
+public sealed record RepoLink(string Slug, string? Url, bool Deferred);
+
 /// <summary>
 /// A pill in the Overview's "Also in this factory" row: the blueprint, or a kind of part the map does not draw, with
 /// the files to open.
@@ -44,7 +47,10 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
 
     public WorkerPalette Palette => host.Palette;
 
-    /// <summary>The blueprint, then skills, webhooks, repositories, integrations, imports and source files.</summary>
+    /// <summary>The repositories the factory works on, shown under its description.</summary>
+    public IReadOnlyList<RepoLink> Repositories { get; private set; } = [];
+
+    /// <summary>The blueprint, then skills, webhooks, integrations, imports and source files.</summary>
     public IReadOnlyList<AlsoItem> Also { get; private set; } = [];
 
     [RelayCommand]
@@ -63,6 +69,7 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
         Model = model;
         Map = model is null ? null : FactoryMap.Build(model);
         Also = model is null ? [] : BuildAlso(model);
+        Repositories = model is null ? [] : model.Repositories.Select(r => new RepoLink(r.Slug, r.WebUrl(model.CodeForges), r.Deferred)).ToList();
         if (model is not null && analysis is not null)
         {
             Name = model.Name;
@@ -79,6 +86,7 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
         OnPropertyChanged(nameof(Model));
         OnPropertyChanged(nameof(Map));
         OnPropertyChanged(nameof(Also));
+        OnPropertyChanged(nameof(Repositories));
     }
 
     private static List<AlsoItem> BuildAlso(FactoryModel model)
@@ -96,7 +104,6 @@ public sealed partial class OverviewViewModel(IStudioHost host) : ObservableObje
             .Select(s => new AlsoEntry(s.Name, s.Worker is { } w ? $"{w} only" : "shared", s.Path)).ToList();
         Add(items, skills, "skill", Glyphs.Skill);
         Add(items, model.Webhooks.Select(h => new AlsoEntry(h.Name, $"auth: {h.AuthMode}", h.Path)).ToList(), "webhook", Glyphs.Webhook);
-        Add(items, model.Repositories.Select(r => new AlsoEntry(r.Slug, r.Deferred ? "deferred" : null, "factory.yaml")).ToList(), "repository", Glyphs.Repo, "repositories");
         Add(items, model.Integrations.Select(i => new AlsoEntry(i, null, "factory.yaml")).ToList(), "integration", Glyphs.Cloud);
         Add(items, model.Imports.Values.Select(i => new AlsoEntry(i.Name, string.IsNullOrEmpty(i.Source) ? null : $"from {i.Source}", i.Path)).ToList(), "import", Glyphs.Import);
 

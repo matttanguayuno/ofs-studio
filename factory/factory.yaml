@@ -1,0 +1,111 @@
+# OFS Studio's own factory. It is built from the Uno Platform factory components
+# (github.com/matttanguayuno/factory-components), copied in and written in Warp's
+# format (v1alpha1), because Warp does not yet read parts from another repository.
+schemaVersion: v1alpha1
+name: ofs-studio
+alias: ofs-studio
+description: >-
+  Takes UI requests for OFS Studio, makes the change, runs the desktop and web
+  versions to check it, and asks a person to approve the screenshots before the
+  pull request leaves draft.
+
+codeForges:
+  - GITHUB
+
+repositories:
+  - owner: matttanguayuno
+    name: ofs-studio
+
+# Uno's documentation, for every worker.
+mcpServers:
+  uno:
+    url: https://mcp.platform.uno/v1
+
+workerDefaults:
+  model: auto
+  runner: linux
+
+scorerDefaults:
+  model: auto
+  runner: linux
+
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  stages:
+    triage:
+      displayName: Triage
+      worker: foreman
+      outputs: The screens affected, acceptance criteria a screenshot or the visual tree can confirm, and open design questions.
+      prompt: >-
+        Read the request, find the pages and view models it touches, and write
+        acceptance criteria that a screenshot or the visual tree can confirm.
+        Name the elements to check by their AutomationId where the page has one.
+      to:
+        - stage: change
+          when: The request is a clear UI or behavior change.
+        - stage: handoff
+          when: The request is a question, or needs a design decision first.
+
+    change:
+      displayName: Build & check
+      description: Makes the change, then runs the desktop and web versions until every check passes.
+      worker: implementer
+      inputs: Triage findings and acceptance criteria.
+      outputs: Draft pull request URL, and before and after screenshots.
+      start:
+        to: make-change
+      stages:
+        make-change:
+          displayName: Make the change
+          worker: implementer
+          outputs: Draft pull request URL and what changed.
+          prompt: >-
+            Make the change following Uno Platform practices: search Uno's
+            documentation before using an API you are not sure of, build and run
+            the desktop version to see it, then open a draft pull request. When a
+            check sends failures back, fix the cause shown in its screenshots and
+            visual tree, not only the symptom.
+          to: check-desktop-web
+        check-desktop-web:
+          displayName: Check desktop & web
+          worker: verifier
+          outputs: Pass or fail for each acceptance criterion, with before and after screenshots.
+          prompt: >-
+            Run the desktop version (net10.0-desktop) with the uno-app-checks
+            skill and check each acceptance criterion on it. Then build the
+            WebAssembly version (net10.0-browserwasm); if this machine has a web
+            browser, open it there and check the same criteria, otherwise say the
+            web version was built but not opened.
+          to:
+            - stage: make-change
+              when: A check failed. Send the failures and screenshots back.
+            - stage: end
+              when: Every check passed.
+      to: visual-review
+
+    visual-review:
+      displayName: Visual review
+      worker: foreman
+      prompt: >-
+        Post the before and after screenshots on the pull request, next to the
+        acceptance criteria they confirm.
+      gates:
+        visual_signoff:
+          when: Every change, before the pull request leaves draft.
+          prompt: Compare the before and after screenshots. Approve the change, or say what to change.
+          outputs: "'approved' to finish, or 'revise' with what to change."
+      to:
+        - stage: change
+          when: The reviewer returned 'revise' with what to change.
+        - stage: handoff
+          when: The reviewer approved.
+
+    handoff:
+      displayName: Hand off
+      worker: foreman
+      prompt: >-
+        Mark the pull request ready for review, link it on the issue, and say
+        what was checked. Never merge it: a person does.
+      to: end

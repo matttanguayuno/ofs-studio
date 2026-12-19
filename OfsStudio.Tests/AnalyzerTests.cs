@@ -8,6 +8,18 @@ public class AnalyzerTests
 {
     private static AnalysisResult Analyze(string sample) => FactoryAnalyzer.Analyze(SampleCatalog.Load(sample));
 
+    [Test]
+    public void Repositories_link_to_their_code_forge()
+    {
+        var m = Analyze("uno-app").Model;
+        m.Repositories.Select(r => r.WebUrl(m.CodeForges)).Should().Equal("https://github.com/contoso/field-app");
+
+        // With several forges and none named on the repository, the page is unknown.
+        new Ofs.Core.Model.RepositoryRef("acme", "app", null, false, 1).WebUrl(["github", "gitlab"]).Should().BeNull();
+        new Ofs.Core.Model.RepositoryRef("group/sub", "app", "gitlab", false, 1).WebUrl(["github", "gitlab"]).Should().Be("https://gitlab.com/group/sub/app");
+        new Ofs.Core.Model.RepositoryRef("acme", "app", "azure-devops", false, 1).WebUrl(["azure-devops"]).Should().BeNull();
+    }
+
     [TestCase("acme-engineering")]
     [TestCase("quickstart")]
     [TestCase("uno-app")]

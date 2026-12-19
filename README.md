@@ -36,7 +36,7 @@ The goal is to find out what first-class OFS support could look like in a design
 
 **The left menu.** The factory's pages come first: **Overview**, **Blueprint**, and **Changes** while you compare. Under them, **What's inside** groups the files in sections that start closed: **Workers** (with each worker's color from the diagram, and its own skills under it), **Automations**, **Runners**, **Skills**, **More** (webhooks, scorers, benchmarks and imports) and **Source files** (`factory.yaml`, the README, stage prompts and anything else). Empty sections are hidden. A closed section shows how many errors and warnings are inside it, and opening a file opens its section. Type in **Filter by name** to see only the files whose name or path matches.
 
-**Overview.** A map of the factory on one page. On the left, what starts the work: automations, such as a labeled GitHub issue, a Slack mention, an alert or a schedule. In the middle, the workers that do it. On the right, the runners they run on. Dotted wires join each automation to the worker that gets its work (through the stage it starts at, if it names one), and solid wires join each worker to its runner. A runner nobody uses is faded, and anything named but not defined, such as a missing runner or an automation that points at a stage the blueprint doesn't have, is drawn in red. Below, **Checks the work** shows the scorers and benchmarks, with a gold wire to the worker whose work each one grades. Hover a card to light up its wires, and click it to open its file. Under the map, **Also in this factory** holds the blueprint and everything the map doesn't draw (skills, webhooks, repositories, integrations, imports and source files); each opens a list of its files. On a narrow screen the map becomes one column, and each card says in words what it connects to.
+**Overview.** Under the factory's name, **Works on** shows the repositories it changes; click one to open it on GitHub, GitLab or Bitbucket. Then a map of the factory on one page. On the left, what starts the work: automations, such as a labeled GitHub issue, a Slack mention, an alert or a schedule. In the middle, the workers that do it. On the right, the runners they run on. Dotted wires join each automation to the worker that gets its work (through the stage it starts at, if it names one), and solid wires join each worker to its runner. A runner nobody uses is faded, and anything named but not defined, such as a missing runner or an automation that points at a stage the blueprint doesn't have, is drawn in red. Below, **Checks the work** shows the scorers and benchmarks, with a gold wire to the worker whose work each one grades. Hover a card to light up its wires, and click it to open its file. Under the map, **Also in this factory** holds the blueprint and everything the map doesn't draw (skills, webhooks, integrations, imports and source files); each opens a list of its files. On a narrow screen the map becomes one column, and each card says in words what it connects to.
 
 **Blueprint graph.** Each scope is drawn with a top-down layered layout:
 
@@ -86,13 +86,17 @@ Every edit, on the diagram or in the inspector, is a surgical text edit of `fact
 |---|---|
 | ![Validation](docs/screenshots/validation.png) | ![Worker file](docs/screenshots/worker-file.png) |
 
+## Its own AI factory
+
+The [`factory`](factory) folder is an AI factory that works on OFS Studio itself: label an issue `ui` and it writes acceptance criteria, makes the change, runs the desktop app to check it with screenshots, and asks a person to approve them before the pull request leaves draft. It is built from the [Uno Platform factory components](https://github.com/matttanguayuno/factory-components) and written in Warp's format (`v1alpha1`), which Warp's validator accepts. [Try it on Warp](docs/try-on-warp.md) says how to set it up, including what to give Claude Cowork.
+
 ## Layout
 
 | Project | What it holds |
 |---|---|
 | `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – the blueprint's layered layout and edge routing, and the factory map (what starts each worker, where it runs, what checks it)<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout, and `Controls/FactoryMapView` draws the Overview's map. |
-| `OfsStudio.Tests` | 73 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 74 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 

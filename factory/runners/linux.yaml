@@ -1,0 +1,19 @@
+description: Linux with the .NET SDK and Uno's tools. Builds and runs the desktop and WebAssembly versions.
+instanceShape:
+  vcpus: 8
+  memoryGb: 16
+capabilities:
+  # Gives the sandbox a screen, so the desktop version can run and be screenshotted.
+  computerUse: true
+platform:
+  os: linux
+  arch: x86_64
+  linux:
+    dockerImage: mcr.microsoft.com/dotnet/sdk:10.0
+setupCommands:
+  - export PAGER=cat
+  # Libraries Uno's desktop version needs on Linux, from Uno's Skia desktop setup guide.
+  - apt-get update && apt-get install -y --no-install-recommends libgl1 libfontconfig1 libfreetype6 fonts-dejavu-core dbus libx11-6 libxrandr2 libxi6
+  - dotnet workload install wasm-tools
+  # On the PATH for every later command.
+  - dotnet tool install --tool-path /usr/local/bin Uno.DevServer
