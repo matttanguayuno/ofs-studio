@@ -12,6 +12,6 @@ Uno Platform app. It shows what Uno's factory components could contain.
 - A weekly automation that moves the app to the latest Uno Platform release and
   runs it through the same checks.
 
-Here every part is written out in this folder. Once Uno publishes its factory
-components, the workers, runners, skill and scorer would come from there instead,
-and this factory would import them.
+Here every part is written out in this folder. The same parts are also published
+as shared components at https://github.com/matttanguayuno/factory-components,
+where `examples/contoso-field` is this factory rebuilt by importing them.
