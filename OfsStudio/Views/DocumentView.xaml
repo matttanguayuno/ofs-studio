@@ -1,4 +1,5 @@
 <UserControl x:Class="OfsStudio.Views.DocumentView"
+             SizeChanged="OnSizeChanged"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:utu="using:Uno.Toolkit.UI"
@@ -40,7 +41,7 @@
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" />
-      <ColumnDefinition Width="340" />
+      <ColumnDefinition x:Name="DetailsColumn" Width="340" />
     </Grid.ColumnDefinitions>
 
     <Grid Background="{ThemeResource CodeBackgroundBrush}">
@@ -48,18 +49,29 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
-      <Grid Padding="16,10,16,10" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="10">
+      <Grid x:Name="Toolbar" Padding="16,10,16,10" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="10">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <FontIcon FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
-        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" FontSize="13" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind ViewModel.Path, Mode=OneWay}" />
-        <Ellipse Grid.Column="2" Width="7" Height="7" VerticalAlignment="Center" Fill="{ThemeResource PrimaryBrush}" Visibility="{x:Bind ViewModel.IsDirty, Mode=OneWay}" ToolTipService.ToolTip="Unsaved changes" />
-        <TextBlock Grid.Column="4" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.SchemaText, Mode=OneWay}" />
+        <!-- The file's icon, with a dot when it has unsaved changes. -->
+        <Grid VerticalAlignment="Center">
+          <FontIcon FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
+          <Ellipse Width="7" Height="7" Margin="0,-3,-4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource PrimaryBrush}" Visibility="{x:Bind ViewModel.IsDirty, Mode=OneWay}" ToolTipService.ToolTip="Unsaved changes" />
+        </Grid>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" FontSize="13" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind ViewModel.Path, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                   ToolTipService.ToolTip="{x:Bind ViewModel.Path, Mode=OneWay}" />
+        <TextBlock x:Name="SchemaText" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.SchemaText, Mode=OneWay}" />
+        <!-- On a phone the panel on the right opens over the file instead. -->
+        <Button x:Name="DetailsToggle" Grid.Column="3" Margin="0,-6,-8,-6" Padding="10,6,10,6" VerticalAlignment="Center" Click="OnDetailsToggle" Style="{StaticResource GhostButtonStyle}" Visibility="Collapsed"
+                AutomationProperties.Name="Details and problems">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon x:Name="DetailsGlyph" FontSize="13" Glyph="&#xE946;" />
+            <TextBlock x:Name="DetailsLabel" Text="Details" />
+          </StackPanel>
+        </Button>
       </Grid>
 
       <Grid Grid.Row="1">
@@ -78,7 +90,7 @@
       </Grid>
     </Grid>
 
-    <Grid Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0">
+    <Grid x:Name="DetailsPanel" Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0">
       <ScrollViewer>
         <StackPanel Padding="22,20,22,28" Spacing="20">
           <StackPanel Spacing="6">

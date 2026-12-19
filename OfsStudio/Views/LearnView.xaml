@@ -123,18 +123,13 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Top bar: back, home, and the page's name. -->
+    <!-- Top bar: home, and the page's name. -->
     <Grid Height="54" Padding="14,0,14,0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="14">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
-      <Button Margin="-6,0,-8,0" VerticalAlignment="Center" Command="{x:Bind ViewModel.GoBackCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
-              AutomationProperties.Name="Back" ToolTipService.ToolTip="Back (Alt+Left)">
-        <FontIcon FontSize="16" Glyph="&#xE72B;" />
-      </Button>
-      <Button Grid.Column="1" Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand, Mode=OneWay}" Style="{StaticResource GhostButtonStyle}"
+      <Button Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand, Mode=OneWay}" Style="{StaticResource GhostButtonStyle}"
               AutomationProperties.Name="Home" ToolTipService.ToolTip="Home">
         <StackPanel Orientation="Horizontal" Spacing="10">
           <Border Width="30" Height="30" Background="{ThemeResource PrimaryBrush}" CornerRadius="8">
@@ -143,7 +138,7 @@
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="OFS Studio" />
         </StackPanel>
       </Button>
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
         <Rectangle Width="1" Height="24" Fill="{ThemeResource OutlineVariantBrush}" />
         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="How AI factories work" />
       </StackPanel>

@@ -2,21 +2,40 @@ using Ofs.Core.Workspace;
 
 namespace OfsStudio.ViewModels;
 
-/// <summary>Back navigation: every user move between pages, files and diagram levels is remembered.</summary>
+/// <summary>The browser's history, which the app's places are written into. Null outside a browser.</summary>
+public interface IBrowserHistory
+{
+    /// <summary>Adds an entry after the current one (dropping those after it), for the place with this id.</summary>
+    void Push(int place);
+
+    /// <summary>Makes the current entry stand for the place with this id.</summary>
+    void Replace(int place);
+
+    /// <summary>Moves back (negative) or forward (positive) through the entries, as the browser's buttons do.</summary>
+    void Go(int delta);
+}
+
+/// <summary>
+/// Back and forward. Every move between pages, files and diagram levels is remembered as a place. In a browser, each
+/// place is also an entry of the browser's history, so its Back and Forward buttons (and Alt+arrows, and the
+/// mouse's side buttons) move through them like on any website. On the desktop, Alt+Left/Right and the mouse's
+/// side buttons do the same.
+/// </summary>
 public sealed partial class MainViewModel
 {
-    private const int MaxHistory = 100;
-
-    private readonly List<Place> _history = [];
+    /// <summary>The places visited, in the same order as the browser's entries for them.</summary>
+    private readonly List<Step> _entries = [];
+    private int _index = -1;
+    private int _nextId;
     private int _navigationDepth;
     private bool _restoring;
 
-    [ObservableProperty]
-    private bool _canGoBack;
+    /// <summary>Set in a browser: places are then written into the browser's history.</summary>
+    public IBrowserHistory? Browser { get; set; }
 
     /// <summary>
-    /// Runs a move and remembers where the user was before it. Nested moves (a command that opens a factory and
-    /// then shows its diagram) are remembered once, as a single step.
+    /// Runs a move and remembers where it leads. Nested moves (a command that opens a factory and then shows its
+    /// diagram) are remembered once, as a single step.
     /// </summary>
     public void Navigate(Action move)
     {
@@ -34,35 +53,95 @@ public sealed partial class MainViewModel
         if (before is not null) Remember(before);
     }
 
-    [RelayCommand]
-    private async Task GoBack()
+    /// <summary>
+    /// Makes the browser's current entry stand for where the app is now. Called once in a browser, as the app starts,
+    /// so that an entry left over from before a reload is never mistaken for the current one.
+    /// </summary>
+    public void StartHistory()
     {
-        if (_history.Count == 0) return;
-        var leaving = Workspace;
-        if (_history[^1].Workspace != leaving)
+        if (Browser is null || _index >= 0) return;
+        _entries.Add(new Step(_nextId++, Here()));
+        _index = 0;
+        Browser.Replace(_entries[0].Id);
+    }
+
+    [RelayCommand]
+    private Task GoBack() => StepAsync(-1);
+
+    [RelayCommand]
+    private Task GoForward() => StepAsync(1);
+
+    private async Task StepAsync(int direction)
+    {
+        // In a browser, the browser moves first and then says where it went (OnBrowserMoved).
+        if (Browser is not null)
         {
-            if (!await ConfirmLeaveAsync()) return;
+            Browser.Go(direction);
+            return;
+        }
+
+        if (NextPlace(_index, direction) is var target and >= 0) await MoveToAsync(target);
+    }
+
+    /// <summary>
+    /// The browser went back or forward to the entry of the place with this id; -1 for an entry this page did not
+    /// make (one from before the page was reloaded, whose place is gone).
+    /// </summary>
+    public async void OnBrowserMoved(int id)
+    {
+        if (Browser is null) return;
+        var target = id < 0 ? -1 : _entries.FindIndex(e => e.Id == id);
+        if (target < 0)
+        {
+            // Pass it by. Going back, that leads out of the app, as Back would; going forward, back to this place.
+            Browser.Go(-1);
+            return;
+        }
+
+        if (target == _index) return;
+        if (_entries[target].Place is null)
+        {
+            // A place that was forgotten (its factory's edits were discarded): go on to the next one.
+            var direction = Math.Sign(target - _index);
+            var next = NextPlace(target, direction);
+            Browser.Go(next >= 0 ? next - target : direction < 0 ? -(target + 1) : _index - target);
+            return;
+        }
+
+        var from = _index;
+        if (!await MoveToAsync(target)) Browser.Go(from - target);
+    }
+
+    /// <summary>Shows a remembered place. False when the user chose to keep unsaved changes instead.</summary>
+    private async Task<bool> MoveToAsync(int target)
+    {
+        var place = _entries[target].Place!;
+        var leaving = Workspace;
+        if (place.Workspace != leaving)
+        {
+            if (!await ConfirmLeaveAsync()) return false;
             if (leaving is not null && leaving.Files.Any(f => f.IsDirty)) Forget(leaving);
         }
 
-        var target = _history[^1];
-        _history.RemoveAt(_history.Count - 1);
+        _index = target;
         _restoring = true;
         try
         {
-            Restore(target);
+            Restore(place);
         }
         finally
         {
             _restoring = false;
-            CanGoBack = _history.Count > 0;
         }
+
+        DropRepeats();
+        return true;
     }
 
     private void ClearHistory()
     {
-        _history.Clear();
-        CanGoBack = false;
+        _entries.Clear();
+        _index = -1;
     }
 
     private Place Here() => new(
@@ -74,35 +153,69 @@ public sealed partial class MainViewModel
 
     private void Remember(Place before)
     {
+        if (_index < 0)
+        {
+            _entries.Add(new Step(_nextId++, before));
+            _index = 0;
+            Browser?.Replace(_entries[0].Id);
+        }
+        else
+        {
+            // Keep the current entry true to where the user was: not every change of view is made through Navigate.
+            _entries[_index].Place = before;
+        }
+
         var now = Here();
         if (before.IsSameAs(now)) return;
 
         // Leaving a factory whose edits the user chose to discard: going back to it would bring them back.
-        if (before.Workspace is { } left && left != now.Workspace && left.Files.Any(f => f.IsDirty))
-        {
-            Forget(left);
-            return;
-        }
+        if (before.Workspace is { } left && left != now.Workspace && left.Files.Any(f => f.IsDirty)) Forget(left);
 
-        _history.Add(before);
-        if (_history.Count > MaxHistory) _history.RemoveAt(0);
-        CanGoBack = true;
+        _entries.RemoveRange(_index + 1, _entries.Count - _index - 1);
+        _entries.Add(new Step(_nextId++, now));
+        _index = _entries.Count - 1;
+        Browser?.Push(_entries[_index].Id);
+        DropRepeats();
     }
 
-    private void Forget(FactoryWorkspace workspace)
+    /// <summary>The next place still remembered, from an entry in a direction; -1 if there is none.</summary>
+    private int NextPlace(int from, int direction)
     {
-        _history.RemoveAll(p => p.Workspace == workspace);
-
-        // Drop the doubled entries left behind (Home, Home) so one Back never does nothing.
-        for (var i = _history.Count - 1; i > 0; i--)
+        for (var i = from + direction; i >= 0 && i < _entries.Count; i += direction)
         {
-            if (_history[i].IsSameAs(_history[i - 1])) _history.RemoveAt(i);
+            if (_entries[i].Place is not null) return i;
         }
 
-        var here = Here();
-        while (_history.Count > 0 && _history[^1].IsSameAs(here)) _history.RemoveAt(_history.Count - 1);
+        return -1;
+    }
 
-        CanGoBack = _history.Count > 0;
+    /// <summary>Forgets every place in a factory. Their browser entries stay, and are passed by.</summary>
+    private void Forget(FactoryWorkspace workspace)
+    {
+        foreach (var e in _entries.Where(e => e.Place?.Workspace == workspace)) e.Place = null;
+    }
+
+    /// <summary>Forgets a place that repeats the one before it (Home, then Home), so one step never seems to do nothing.</summary>
+    private void DropRepeats()
+    {
+        Step? previous = null;
+        for (var i = 0; i < _entries.Count; i++)
+        {
+            var e = _entries[i];
+            if (e.Place is null) continue;
+            if (previous?.Place is { } p && p.IsSameAs(e.Place))
+            {
+                if (i != _index)
+                {
+                    e.Place = null;
+                    continue;
+                }
+
+                previous.Place = null;
+            }
+
+            previous = e;
+        }
     }
 
     private void Restore(Place place)
@@ -136,7 +249,15 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>A place the user can go back to.</summary>
+    /// <summary>One remembered step: a browser history entry and its place (null once forgotten).</summary>
+    private sealed class Step(int id, Place place)
+    {
+        public int Id { get; } = id;
+
+        public Place? Place { get; set; } = place;
+    }
+
+    /// <summary>A place the user can go back or forward to.</summary>
     private sealed record Place(FactoryWorkspace? Workspace, string Source, StudioView View, string? FilePath, object[]? ScopePath)
     {
         public bool IsSameAs(Place other) =>

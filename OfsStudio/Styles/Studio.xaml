@@ -44,6 +44,7 @@
       <!-- Automations on the blueprint: neutral slate, so they are never mistaken for a worker's color. -->
       <SolidColorBrush x:Key="EntryBrush" Color="#556075" />
       <SolidColorBrush x:Key="EntryTintBrush" Color="#ECEFF4" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#661A1F2B" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#7FA3FF" />
@@ -86,6 +87,7 @@
       <SolidColorBrush x:Key="DiffAffectedTintBrush" Color="#26264A" />
       <SolidColorBrush x:Key="EntryBrush" Color="#A9B3C6" />
       <SolidColorBrush x:Key="EntryTintBrush" Color="#272C36" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#99000000" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="HighContrast">
       <SolidColorBrush x:Key="WorkerBrush0" Color="#3B6FE0" />
@@ -129,6 +131,7 @@
       <!-- Automations on the blueprint: neutral slate, so they are never mistaken for a worker's color. -->
       <SolidColorBrush x:Key="EntryBrush" Color="#556075" />
       <SolidColorBrush x:Key="EntryTintBrush" Color="#ECEFF4" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#661A1F2B" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 

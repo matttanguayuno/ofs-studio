@@ -1,7 +1,8 @@
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using OfsStudio.ViewModels;
 using Windows.System;
-using Windows.UI.Core;
 
 namespace OfsStudio;
 
@@ -15,13 +16,15 @@ public sealed partial class MainPage : Page
         ViewModel.ShowGitHubDialogAsync = ShowGitHubDialogAsync;
         ViewModel.SwitchBranchPicker.Picked += () => BranchFlyout.Hide();
         ViewModel.ComparePicker.Picked += () => CompareFlyout.Hide();
-        BranchFlyout.Opened += (_, _) => BranchList.FocusFilter();
-        CompareFlyout.Opened += (_, _) => CompareList.FocusFilter();
+        // On a phone, focusing the filter would bring up the keyboard over the list.
+        BranchFlyout.Opened += (_, _) => { if (_compact != true) BranchList.FocusFilter(); };
+        CompareFlyout.Opened += (_, _) => { if (_compact != true) CompareList.FocusFilter(); };
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.IsStatusError)) UpdateStatusColor();
-            if (e.PropertyName == nameof(MainViewModel.CanGoBack)) UpdateBrowserBack();
+            if (e.PropertyName == nameof(MainViewModel.HasWorkspace)) SetMenuOpen(false);
         };
+        SizeChanged += (_, e) => UpdateLayoutMode(e.NewSize.Width);
         SetUpBack();
 
         foreach (var sample in ViewModel.Samples)
@@ -37,46 +40,127 @@ public sealed partial class MainPage : Page
     public MainViewModel ViewModel { get; }
 
     /// <summary>
-    /// In a browser, the browser's own Back button (and Alt+Left, and the mouse's back button) go back inside the app.
-    /// On the desktop, Alt+Left and the mouse's back button do the same.
+    /// In a browser, every place visited is an entry of the browser's history, so the browser's own Back and Forward
+    /// buttons (and Alt+arrows, and the mouse's side buttons) move through them. On the desktop, Alt+Left/Right and
+    /// the mouse's side buttons do the same.
     /// </summary>
     private void SetUpBack()
     {
-        if (OperatingSystem.IsBrowser())
+#if __WASM__
+        ViewModel.Browser = new Services.BrowserHistory();
+        ViewModel.StartHistory();
+        Services.BrowserHistory.Listen(id => DispatcherQueue.TryEnqueue(() => ViewModel.OnBrowserMoved(id)));
+#else
+        foreach (var (key, command) in new[] { (VirtualKey.Left, ViewModel.GoBackCommand), (VirtualKey.Right, ViewModel.GoForwardCommand) })
         {
-            SystemNavigationManager.GetForCurrentView().BackRequested += (_, e) =>
+            var accelerator = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Menu };
+            accelerator.Invoked += (_, e) =>
             {
-                if (!ViewModel.CanGoBack) return;
                 e.Handled = true;
-                ViewModel.GoBackCommand.Execute(null);
+                command.Execute(null);
             };
-            return;
+            KeyboardAccelerators.Add(accelerator);
         }
-
-        var altLeft = new KeyboardAccelerator { Key = VirtualKey.Left, Modifiers = VirtualKeyModifiers.Menu };
-        altLeft.Invoked += (_, e) =>
-        {
-            e.Handled = true;
-            ViewModel.GoBackCommand.Execute(null);
-        };
-        KeyboardAccelerators.Add(altLeft);
 
         // A page-wide shortcut otherwise shows an "Alt+Left" tooltip wherever the pointer rests.
         KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
-            if (!e.GetCurrentPoint(this).Properties.IsXButton1Pressed) return;
+            var buttons = e.GetCurrentPoint(this).Properties;
+            if (!buttons.IsXButton1Pressed && !buttons.IsXButton2Pressed) return;
             e.Handled = true;
-            ViewModel.GoBackCommand.Execute(null);
+            (buttons.IsXButton1Pressed ? ViewModel.GoBackCommand : ViewModel.GoForwardCommand).Execute(null);
         }), true);
+#endif
     }
 
-    private void UpdateBrowserBack()
+    // Below this width (a phone, or a narrow window) the left menu becomes a drawer behind the menu button, and the
+    // top bar keeps only the logo, the factory's name and icons.
+    private const double CompactWidth = 720;
+    private bool? _compact;
+    private bool _menuOpen;
+
+    private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+    private void UpdateLayoutMode(double width)
     {
-        if (!OperatingSystem.IsBrowser()) return;
-        SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility =
-            ViewModel.CanGoBack ? AppViewBackButtonVisibility.Visible : AppViewBackButtonVisibility.Collapsed;
+        var compact = width < CompactWidth;
+        if (compact) Menu.Width = Math.Clamp(width - 56, 240, 300);
+        if (compact == _compact) return;
+        _compact = compact;
+
+        MenuButton.Visibility = Shown(compact);
+        BrandText.Visibility = Shown(!compact);
+        FactorySeparator.Visibility = Shown(!compact);
+        GitHubHost.Visibility = Shown(!compact);
+        Badges.Visibility = Shown(!compact);
+        LearnLabel.Visibility = OpenLabel.Visibility = OpenChevron.Visibility = SaveLabel.Visibility = Shown(!compact);
+        SpecText.Visibility = Shown(!compact);
+        TopBar.Padding = compact ? new Thickness(10, 0, 8, 0) : new Thickness(14, 0, 14, 0);
+        HomeButton.Margin = compact ? new Thickness(-4, 0, 8, 0) : new Thickness(-7, 0, 14, 0);
+        HomeButton.Padding = compact ? new Thickness(4) : new Thickness(6, 4, 10, 4);
+        TopActions.Margin = compact ? new Thickness(8, 0, 0, 0) : new Thickness(14, 0, 0, 0);
+        TopActions.Spacing = compact ? 2 : 6;
+        FactoryNameColumn.Width = compact ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+
+        MenuColumn.Width = new GridLength(compact ? 0 : 264);
+        Grid.SetColumnSpan(Menu, compact ? 2 : 1);
+        Menu.HorizontalAlignment = compact ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+        if (!compact) Menu.Width = double.NaN;
+        SetMenuOpen(false);
     }
+
+    private void SetMenuOpen(bool open)
+    {
+        var drawer = _compact == true;
+        _menuOpen = open && drawer;
+        Menu.Visibility = Shown(!drawer || _menuOpen);
+        MenuScrim.Visibility = Shown(_menuOpen);
+    }
+
+    private void OnMenuButtonClick(object sender, RoutedEventArgs e) => SetMenuOpen(!_menuOpen);
+
+    private void OnScrimTapped(object sender, TappedRoutedEventArgs e) => SetMenuOpen(false);
+
+    // Picking a page or a file closes the drawer; opening or closing a section keeps it.
+    private void OnMenuItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is ExplorerItem { IsPage: false, IsEntry: false } || !_menuOpen) return;
+        SetMenuOpen(false);
+
+        // The item's tooltip can open just after the drawer closes under the finger or pointer, and would then stay
+        // over the page: close it now and once its delay has passed.
+        CloseToolTips();
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(1200);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => CloseToolTips();
+        timer.Start();
+    }
+
+    private void CloseToolTips()
+    {
+        if (XamlRoot is null) return;
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot))
+        {
+            if (popup.Child is ToolTip tip) tip.IsOpen = false;
+        }
+    }
+
+    private void OnOpenMenuOpening(object sender, object e)
+    {
+        var github = _compact == true && ViewModel.IsGitHub;
+        GitHubMenuSeparator.Visibility = SwitchBranchMenuItem.Visibility = CompareMenuItem.Visibility = Shown(github);
+        if (github) SwitchBranchMenuItem.Text = $"Switch branch ({ViewModel.GitHubRefLabel})…";
+    }
+
+    private void OnSwitchBranchMenuClick(object sender, RoutedEventArgs e) => ShowUnderOpen(BranchFlyout);
+
+    private void OnCompareMenuClick(object sender, RoutedEventArgs e) => ShowUnderOpen(CompareFlyout);
+
+    // The menu closes first; the branch list then opens below the Open button.
+    private void ShowUnderOpen(Flyout flyout) => DispatcherQueue.TryEnqueue(() =>
+        flyout.ShowAt(OpenButton, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight }));
 
     private void UpdateStatusColor()
     {

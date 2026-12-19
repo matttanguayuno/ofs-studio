@@ -28,7 +28,11 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ![Comparing a pull request with main](docs/screenshots/compare.png)
 
-**Back.** Every move between pages, files and diagram levels is remembered: the arrow in the top bar, the browser's Back button and Alt+Left go back one step.
+**Back and Forward.** Every move between pages, files and diagram levels is a step in the browser's history, so its Back and Forward buttons work as on any site. On the desktop, Alt+Left and Alt+Right, or the mouse's side buttons, do the same. Leaving a factory with unsaved changes asks first.
+
+**On a phone.** Every page fits a narrow screen. The left menu becomes a drawer behind the ☰ button in the top bar, and closes when you pick a page or a file; the top bar keeps the factory's name and icon buttons, and for a factory from GitHub, switching branch and **Compare** move into the **Open** menu. In the blueprint, tapping a stage opens its settings as a sheet over the bottom of the diagram. A file's details and problems open from **Details**, and while comparing, the list of changes opens from **List**. The same happens in a narrow desktop window.
+
+![OFS Studio on a phone: the Overview, the menu drawer, and a stage's settings in a sheet over the blueprint](docs/screenshots/phone.png)
 
 **The left menu.** The factory's pages come first: **Overview**, **Blueprint**, and **Changes** while you compare. Under them, **What's inside** groups the files in sections that start closed: **Workers** (with each worker's color from the diagram, and its own skills under it), **Automations**, **Runners**, **Skills**, **More** (webhooks, scorers, benchmarks and imports) and **Source files** (`factory.yaml`, the README, stage prompts and anything else). Empty sections are hidden. A closed section shows how many errors and warnings are inside it, and opening a file opens its section. Type in **Filter by name** to see only the files whose name or path matches.
 

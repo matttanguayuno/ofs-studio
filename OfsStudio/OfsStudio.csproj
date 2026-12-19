@@ -36,6 +36,7 @@
   <ItemGroup Condition="$(TargetFramework.Contains('browserwasm'))">
     <!-- Loaded at startup; Uno.Sdk only embeds AppManifest.js from this folder by default. -->
     <EmbeddedResource Include="Platforms\WebAssembly\WasmScripts\FolderUpload.js" />
+    <EmbeddedResource Include="Platforms\WebAssembly\WasmScripts\BrowserHistory.js" />
   </ItemGroup>
 
   <ItemGroup>

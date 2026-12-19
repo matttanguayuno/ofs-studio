@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using OfsStudio.ViewModels;
 
@@ -15,15 +16,66 @@ public sealed partial class DocumentView : UserControl
     private double _pitch = 14.4;
     private int _pendingLine;
 
+    // Below this width the file takes the whole width, and its details and problems open over it from a button.
+    private const double CompactWidth = 720;
+    private bool? _compact;
+
+    private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var compact = e.NewSize.Width < CompactWidth;
+        if (compact == _compact) return;
+        _compact = compact;
+
+        DetailsColumn.Width = new GridLength(compact ? 0 : 340);
+        Grid.SetColumn(DetailsPanel, compact ? 0 : 1);
+        Grid.SetRow(DetailsPanel, 0);
+        DetailsPanel.Margin = compact ? new Thickness(0, Toolbar.ActualHeight, 0, 0) : new Thickness(0);
+        DetailsPanel.BorderThickness = new Thickness(compact ? 0 : 1, 0, 0, 0);
+        SchemaText.Visibility = Shown(!compact);
+        DetailsToggle.Visibility = Shown(compact);
+        Toolbar.Padding = compact ? new Thickness(12, 8, 12, 8) : new Thickness(16, 10, 16, 10);
+        ShowDetails(false);
+    }
+
+    private bool _detailsShown;
+
+    private void ShowDetails(bool shown)
+    {
+        _detailsShown = shown;
+        DetailsGlyph.Glyph = shown ? "\uE711" : "\uE946";
+        DetailsLabel.Text = shown ? "Hide details" : "Details";
+        AutomationProperties.SetName(DetailsToggle, shown ? "Close the details" : "Details and problems");
+        DetailsPanel.Visibility = Shown(_compact != true || shown);
+        if (shown) DetailsPanel.Margin = new Thickness(0, Toolbar.ActualHeight, 0, 0);
+    }
+
+    private void OnDetailsToggle(object sender, RoutedEventArgs e) => ShowDetails(!_detailsShown);
+
+    // Another file, or a problem picked in the panel: show the file again.
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentViewModel.Path) && _compact == true) ShowDetails(false);
+    }
+
     public DocumentView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) =>
         {
             Bindings.Update();
-            if (_subscribed is not null) _subscribed.RevealLineRequested -= OnRevealLine;
+            if (_subscribed is not null)
+            {
+                _subscribed.RevealLineRequested -= OnRevealLine;
+                _subscribed.PropertyChanged -= OnViewModelChanged;
+            }
             _subscribed = ViewModel;
-            if (_subscribed is not null) _subscribed.RevealLineRequested += OnRevealLine;
+            if (_subscribed is not null)
+            {
+                _subscribed.RevealLineRequested += OnRevealLine;
+                _subscribed.PropertyChanged += OnViewModelChanged;
+            }
         };
         Editor.TextChanged += (_, _) =>
         {
@@ -123,6 +175,7 @@ public sealed partial class DocumentView : UserControl
 
     private void OnRevealLine(int line)
     {
+        if (_compact == true) ShowDetails(false);
         _pendingLine = line;
         if (Visibility == Visibility.Visible) DispatcherQueue.TryEnqueue(() => Reveal(line));
     }

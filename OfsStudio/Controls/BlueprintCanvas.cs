@@ -35,6 +35,11 @@ public sealed partial class BlueprintCanvas : UserControl
     private (double H, double V) _panOrigin;
     private bool _panned;
 
+    // True while the view is still where FitToView put it (nobody panned or zoomed since), so a big change of width,
+    // such as a side panel moving away or a phone turning, fits it again.
+    private bool _autoFitted;
+    private double _fittedWidth;
+
     public BlueprintCanvas()
     {
         _surface = new Canvas();
@@ -58,7 +63,7 @@ public sealed partial class BlueprintCanvas : UserControl
         {
             // Keep the dotted surface at least as large as the viewport.
             if (_graph is not null && (e.NewSize.Width > _drawnFor.Width + 1 || e.NewSize.Height > _drawnFor.Height + 1)) Redraw();
-            if (_fitPending) FitToView();
+            if (_fitPending || (_autoFitted && Math.Abs(e.NewSize.Width - _fittedWidth) > 40)) FitToView();
         };
         ActualThemeChanged += (_, _) => Redraw();
         SetUpEditing();
@@ -103,6 +108,7 @@ public sealed partial class BlueprintCanvas : UserControl
     private void ZoomTo(double factor)
     {
         factor = Math.Clamp(factor, _scroll.MinZoomFactor, _scroll.MaxZoomFactor);
+        _autoFitted = false;
         var cx = (_scroll.HorizontalOffset + _scroll.ViewportWidth / 2) / _scroll.ZoomFactor;
         var cy = (_scroll.VerticalOffset + _scroll.ViewportHeight / 2) / _scroll.ZoomFactor;
         _scroll.ChangeView(cx * factor - _scroll.ViewportWidth / 2, cy * factor - _scroll.ViewportHeight / 2, (float)factor, true);
@@ -122,10 +128,12 @@ public sealed partial class BlueprintCanvas : UserControl
         var w = _graph.Layout.Width + OffsetX * 2;
         var h = _graph.Layout.Height + OffsetY * 2;
 
-        // Fit the whole graph when that keeps text readable; otherwise stay near 100% and scroll.
+        // Fit the whole graph when that keeps text readable; otherwise stay near 100% and scroll. A phone may go a
+        // little smaller, to show more of the diagram at once.
+        var readable = ActualWidth < 600 ? 0.75 : 0.85;
         var fit = Math.Min(ActualWidth / w, ActualHeight / h);
-        var factor = Math.Clamp(Math.Min(1.0, Math.Max(fit, Math.Min(1.0, ActualWidth / w))), 0.85, 1.0);
-        if (fit >= 0.85) factor = Math.Min(1.0, fit);
+        var factor = Math.Clamp(Math.Min(1.0, Math.Max(fit, Math.Min(1.0, ActualWidth / w))), readable, 1.0);
+        if (fit >= readable) factor = Math.Min(1.0, fit);
 
         // Center on the entry point (the spine) rather than on the bounding box.
         var start = _graph.Layout.Nodes.FirstOrDefault(n => n.Kind == NodeKind.Start);
@@ -133,6 +141,8 @@ public sealed partial class BlueprintCanvas : UserControl
         var x = Math.Clamp(centerX * factor - ActualWidth / 2, 0, Math.Max(0, _surface.Width * factor - ActualWidth));
         var y = Math.Max(0, (_oy - OffsetY) * factor - Math.Max(0, (ActualHeight - h * factor) / 2));
         _scroll.ChangeView(x, y, (float)factor, true);
+        _autoFitted = true;
+        _fittedWidth = ActualWidth;
     }
 
     private void OnGraphChanged(BlueprintGraph? old)
@@ -432,6 +442,7 @@ public sealed partial class BlueprintCanvas : UserControl
         var dy = p.Y - start.Y;
         if (!_panned && Math.Abs(dx) + Math.Abs(dy) < 4) return;
         _panned = true;
+        _autoFitted = false;
         _scroll.ChangeView(_panOrigin.H - dx, _panOrigin.V - dy, null, true);
     }
 
