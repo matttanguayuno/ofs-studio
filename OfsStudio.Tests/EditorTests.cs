@@ -154,6 +154,20 @@ public class EditorTests
     }
 
     [Test]
+    public void Insert_stage_between_two_stages()
+    {
+        // What the + under a stage does when the stage goes on to a single next step.
+        var text = Acme;
+        var handoff = Bp(text).FindStage("handoff")!;
+        text = BlueprintEditor.AddStage(text, handoff.Scope, "notify", to: handoff.Edges[0].Target);
+        text = BlueprintEditor.SetEdge(text, handoff.Scope, handoff, 0, "notify", null);
+        var bp = Bp(text);
+        bp.FindStage("handoff")!.Edges.Should().ContainSingle(e => e.Target == "notify" && !e.IsConditional);
+        bp.FindStage("notify")!.Edges.Should().ContainSingle(e => e.Target == "end");
+        AssertValid(text);
+    }
+
+    [Test]
     public void Nested_scope_stages_and_gates()
     {
         var text = Acme;

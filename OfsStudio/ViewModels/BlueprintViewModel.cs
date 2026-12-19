@@ -22,6 +22,8 @@ public sealed partial class BlueprintViewModel : ObservableObject
 
     public StageInspectorViewModel Inspector { get; }
 
+    public IRelayCommand UndoCommand => _host.UndoCommand;
+
     public ObservableCollection<BreadcrumbItem> Breadcrumbs { get; } = [];
 
     public ObservableCollection<LegendItem> Legend { get; } = [];
@@ -269,6 +271,106 @@ public sealed partial class BlueprintViewModel : ObservableObject
             }),
         };
         _host.EditFactory(t => YamlEditor.AddEntry(t, [], "blueprint", blueprint), "Added a blueprint");
+    }
+
+    // ---- editing on the canvas -----------------------------------------------------------------------------------
+
+    /// <summary>Asks the canvas to open the title of a stage for typing (after it is drawn).</summary>
+    public event Action<string>? RenameRequested;
+
+    /// <summary>Asks the canvas to open the condition of a new transition for typing.</summary>
+    public event Action<string, string>? ConditionRequested;
+
+    /// <summary>Workers a stage can be given, for the worker menu on a stage.</summary>
+    public IReadOnlyList<string> WorkerNames => _host.Analysis?.Model.Workers.Keys.ToList() ?? [];
+
+    private BlueprintStage? StageFor(string? id) => id is null or LayoutNode.StartId or LayoutNode.EndId ? null : Scope?.Find(id);
+
+    /// <summary>
+    /// The + under a stage (or under Start): adds a stage right after it. When the stage simply goes on to one next
+    /// step, the new stage is put in between; otherwise it becomes one more possible next step.
+    /// </summary>
+    public void AddStageAfter(string fromId)
+    {
+        var model = _host.Analysis?.Model;
+        if (Scope is not { } scope || model?.Blueprint is null) return;
+        var from = StageFor(fromId);
+        if (fromId != LayoutNode.StartId && from is null) return;
+        var name = BlueprintEditor.NewStageName(model.Blueprint);
+        var edges = from?.Edges ?? scope.StartEdges;
+        var insert = edges is [{ IsConditional: false }];
+        var edited = _host.EditFactory(t =>
+        {
+            if (insert)
+            {
+                t = BlueprintEditor.AddStage(t, scope, name, to: edges[0].Target);
+                return BlueprintEditor.SetEdge(t, scope, from, 0, name, null);
+            }
+
+            t = BlueprintEditor.AddStage(t, scope, name);
+            return BlueprintEditor.AddEdge(t, scope, from, name);
+        }, $"Added stage '{name}'. Type its name, then press Enter.");
+        if (!edited) return;
+        SelectedId = name;
+        RenameRequested?.Invoke(name);
+    }
+
+    /// <summary>Dragging from the + of one stage onto another: adds a transition between them.</summary>
+    public void Connect(string fromId, string toId)
+    {
+        if (Scope is not { } scope || fromId == toId || toId == LayoutNode.StartId) return;
+        var from = StageFor(fromId);
+        if (fromId != LayoutNode.StartId && from is null) return;
+        var target = toId == LayoutNode.EndId ? "end" : toId;
+        var edges = from?.Edges ?? scope.StartEdges;
+        if (edges.Any(e => e.Target == target))
+        {
+            _host.ShowMessage($"{(from?.Title ?? "Start")} already leads to {(target == "end" ? "End" : StageFor(target)?.Title ?? target)}.");
+            return;
+        }
+
+        // A stage that only went to End now goes to the new target instead.
+        var replace = edges is [{ IsConditional: false, Target: "end" }];
+        var description = $"Connected {(from?.Title ?? "Start")} to {(target == "end" ? "End" : StageFor(target)?.Title ?? target)}";
+        var edited = _host.EditFactory(
+            t => replace ? BlueprintEditor.SetEdge(t, scope, from, 0, target, null) : BlueprintEditor.AddEdge(t, scope, from, target),
+            replace ? description + "." : description + ". Type when this path is taken, then press Enter.");
+        if (!edited) return;
+        SelectedId = fromId;
+        if (!replace && edges.Count > 0) ConditionRequested?.Invoke(fromId, toId);
+    }
+
+    /// <summary>Sets the name shown on a stage (its displayName; the stage key stays, so links to it keep working).</summary>
+    public void RenameStage(string id, string title)
+    {
+        if (StageFor(id) is not { } st) return;
+        title = title.Trim();
+        if (title.Length == 0 || title == st.Title) return;
+        var value = title == BlueprintStage.Humanize(st.Name) ? null : title;
+        _host.EditFactory(t => BlueprintEditor.SetStageField(t, st, "displayName", value), $"Renamed '{st.Name}' to '{title}'");
+    }
+
+    public void SetStageWorker(string id, string worker)
+    {
+        if (StageFor(id) is not { } st || st.Worker == worker) return;
+        _host.EditFactory(t => BlueprintEditor.SetStageField(t, st, "worker", worker), $"'{st.Title}' is now done by {worker}");
+    }
+
+    public void DeleteStage(string id)
+    {
+        if (StageFor(id) is not { } st) return;
+        if (_host.EditFactory(t => BlueprintEditor.DeleteStage(t, st), $"Deleted stage '{st.Title}'. Press Ctrl+Z to undo.")) SelectedId = null;
+    }
+
+    /// <summary>Sets the condition of a transition from its label on the canvas.</summary>
+    public void SetCondition(LayoutEdge edge, string when)
+    {
+        if (Scope is not { } scope || edge.Edge is not { } e) return;
+        var from = StageFor(edge.From.Id);
+        if (edge.From.Id != LayoutNode.StartId && from is null) return;
+        when = when.Trim();
+        if (when.Length == 0 || when == e.When) return;
+        _host.EditFactory(t => BlueprintEditor.SetEdge(t, scope, from, e.Index, e.Target, when), "Updated the condition");
     }
 
     /// <summary>Called after a rename so the selection follows the stage.</summary>

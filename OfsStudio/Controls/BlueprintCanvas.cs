@@ -61,6 +61,7 @@ public sealed partial class BlueprintCanvas : UserControl
             if (_fitPending) FitToView();
         };
         ActualThemeChanged += (_, _) => Redraw();
+        SetUpEditing();
     }
 
     public static readonly DependencyProperty GraphProperty = DependencyProperty.Register(
@@ -140,6 +141,8 @@ public sealed partial class BlueprintCanvas : UserControl
         _surface.Children.Clear();
         _edgeShapes.Clear();
         _nodeViews.Clear();
+        _labelViews.Clear();
+        _selectionTools = null;
         if (_graph is null) return;
 
         var layout = _graph.Layout;
@@ -189,13 +192,19 @@ public sealed partial class BlueprintCanvas : UserControl
             {
                 args.Handled = true;
                 SetSelected(id);
+                Focus(FocusState.Pointer);
+                if (vm.Stage is not null && WorkerRowAt(args.OriginalSource, view) is { } row) ShowWorkerMenu(id, row);
             };
             view.DoubleTapped += (_, args) =>
             {
                 args.Handled = true;
+                if (WorkerRowAt(args.OriginalSource, view) is not null) return;
                 if (vm.IsScope) vm.OpenScopeCommand?.Execute(vm.Stage!.Name);
+                else if (vm.Stage is not null) BeginRename(id);
             };
             view.PointerPressed += (_, args) => args.Handled = true;
+            view.PointerEntered += (_, _) => OnNodeHover(id, true);
+            view.PointerExited += (_, _) => OnNodeHover(id, false);
             _surface.Children.Add(view);
             _nodeViews[n.Id] = view;
         }
@@ -219,15 +228,24 @@ public sealed partial class BlueprintCanvas : UserControl
             Canvas.SetLeft(view, at.X + ox - w / 2);
             Canvas.SetTop(view, at.Y + oy - LabelHeight / 2);
             var from = edge.From.Id;
+            var labelEdge = edge;
             view.Tapped += (_, args) =>
             {
                 args.Handled = true;
                 SetSelected(from == LayoutNode.StartId ? LayoutNode.StartId : from);
+                Focus(FocusState.Pointer);
+            };
+            view.DoubleTapped += (_, args) =>
+            {
+                args.Handled = true;
+                BeginConditionEdit(labelEdge);
             };
             view.PointerPressed += (_, args) => args.Handled = true;
             _surface.Children.Add(view);
+            _labelViews[edge] = view;
         }
 
+        AddEditingAdorners();
         UpdateHighlights();
     }
 
@@ -340,6 +358,8 @@ public sealed partial class BlueprintCanvas : UserControl
         {
             if (view.Content is StageNodeViewModel vm) vm.IsSelected = id == selected;
         }
+
+        UpdateEditingAdorners();
     }
 
     // ---- background: click to deselect, drag to pan -------------------------------------------------------------
@@ -348,6 +368,7 @@ public sealed partial class BlueprintCanvas : UserControl
     {
         var p = e.GetCurrentPoint(_scroll);
         if (e.Pointer.PointerDeviceType != PointerDeviceType.Mouse || !p.Properties.IsLeftButtonPressed) return;
+        Focus(FocusState.Pointer);
         _panStart = p.Position;
         _panOrigin = (_scroll.HorizontalOffset, _scroll.VerticalOffset);
         _panned = false;

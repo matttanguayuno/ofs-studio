@@ -26,7 +26,15 @@ The goal is to find out what first-class OFS support could look like in a design
 
 Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back, take you up again.
 
-**Structured editing.** In the inspector you can:
+**Editing on the diagram.** Select a stage and:
+
+- click the **+** under it to add the next stage (it goes in between when the stage had a single next step), then type its name;
+- drag the **+** onto another stage, or onto End, to connect them;
+- double-click a stage's name, or a condition label, to change it in place;
+- click the worker line on a stage to choose who does it;
+- press Delete (or use the small toolbar above the stage) to remove it, and Ctrl+Z or the Undo button to bring it back.
+
+**Structured editing.** In the inspector you can also:
 
 - rename a stage (edges that point to it are updated);
 - set its display name, worker, description, prompt, inputs and outputs;
@@ -35,7 +43,7 @@ Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back,
 - add or delete stages (deleting a stage repairs the edges that pointed to it);
 - change the lead worker of the workflow or a sub-workflow.
 
-Every edit is a surgical text edit of `factory.yaml`: comments, key order and formatting are kept.
+Every edit, on the diagram or in the inspector, is a surgical text edit of `factory.yaml`: comments, key order and formatting are kept.
 
 **Text editing.** Any file in the tree can be edited as text, with line numbers. Every file is re-validated after a short pause.
 
@@ -59,7 +67,7 @@ Every edit is a surgical text edit of `factory.yaml`: comments, key order and fo
 |---|---|
 | `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – layered layout and edge routing<br>• `Editing` – comment-preserving YAML edits<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout. |
-| `OfsStudio.Tests` | 28 tests for the analyzer, effective settings, layout and editor. The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 29 tests for the analyzer, effective settings, layout and editor. The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 

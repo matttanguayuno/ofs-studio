@@ -17,6 +17,9 @@ public interface IStudioHost
 
     void ShowBlueprint();
 
+    /// <summary>Undoes the last structured edit of factory.yaml.</summary>
+    IRelayCommand UndoCommand { get; }
+
     /// <summary>Runs a move between places so Back can return to where the user was.</summary>
     void Navigate(Action move);
 

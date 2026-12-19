@@ -98,11 +98,14 @@
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Style="{StaticResource LabelSmall}" Text="{Binding ErrorText}" UseLayoutRounding="False" />
               </Border>
             </Grid>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Visibility="{Binding HasWorker, Converter={StaticResource BoolToVisibility}}">
+            <!-- Named so the canvas can open the worker menu when this line is clicked. -->
+            <StackPanel x:Name="WorkerRow" Grid.Row="1" Background="Transparent" Orientation="Horizontal" Spacing="6" Visibility="{Binding HasWorker, Converter={StaticResource BoolToVisibility}}"
+                        ToolTipService.ToolTip="Click to choose who does this stage">
               <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding WorkerBrush}" />
               <TextBlock Style="{StaticResource CodeTextStyle}" Text="{Binding WorkerText}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
               <TextBlock Foreground="{ThemeResource OutlineBrush}" Style="{StaticResource BodySmall}" Text="·" Visibility="{Binding HasMode, Converter={StaticResource BoolToVisibility}}" />
               <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{Binding ModeText}" Visibility="{Binding HasMode, Converter={StaticResource BoolToVisibility}}" />
+              <FontIcon VerticalAlignment="Center" FontSize="8" Foreground="{ThemeResource OutlineBrush}" Glyph="&#xE70D;" />
             </StackPanel>
             <ItemsControl Grid.Row="2"
                           ItemTemplate="{StaticResource StageChipTemplate}"

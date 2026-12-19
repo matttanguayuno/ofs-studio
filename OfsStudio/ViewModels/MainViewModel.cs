@@ -180,6 +180,8 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
 
     private void Load(FactoryWorkspace ws, string source)
     {
+        _undo.Clear();
+        UndoCommand.NotifyCanExecuteChanged();
         Workspace = ws;
         SourceText = source;
         Blueprint.ResetScope();
@@ -381,9 +383,12 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         if (file is null) return false;
         try
         {
-            var updated = edit(file.Text);
-            if (updated == file.Text) return true;
+            var before = file.Text;
+            var updated = edit(before);
+            if (updated == before) return true;
             file.Text = updated;
+            _undo.Push((file, before, updated));
+            UndoCommand.NotifyCanExecuteChanged();
             ShowMessage(description);
             QueueReanalyze();
             return true;
@@ -398,6 +403,30 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             ShowMessage($"Could not apply the edit: {ex.Message}", true);
             return false;
         }
+    }
+
+    private readonly Stack<(FactoryFile File, string Before, string After)> _undo = new();
+
+    private bool CanUndo => _undo.Count > 0;
+
+    /// <summary>Undoes the last edit made in the diagram or the inspector (text typed in the editor has its own undo).</summary>
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        if (!_undo.TryPop(out var u)) return;
+        if (Workspace?.FactoryYaml != u.File || u.File.Text != u.After)
+        {
+            _undo.Clear();
+            ShowMessage("Nothing to undo: factory.yaml was changed in the text editor since.", true);
+        }
+        else
+        {
+            u.File.Text = u.Before;
+            ShowMessage("Undone.");
+            QueueReanalyze();
+        }
+
+        UndoCommand.NotifyCanExecuteChanged();
     }
 
     private void OnDocumentEdited(FactoryFile file)

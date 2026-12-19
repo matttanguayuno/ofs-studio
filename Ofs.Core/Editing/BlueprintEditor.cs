@@ -122,14 +122,14 @@ public static class BlueprintEditor
         return name;
     }
 
-    /// <summary>Appends a leaf stage to a scope, staffed by the scope's worker, ending the scope.</summary>
-    public static string AddStage(string text, BlueprintScope scope, string name, string? worker = null, string? prompt = null)
+    /// <summary>Appends a leaf stage to a scope, staffed by the scope's worker, going to <paramref name="to"/> (end by default).</summary>
+    public static string AddStage(string text, BlueprintScope scope, string name, string? worker = null, string? prompt = null, string to = "end")
     {
         var stage = new List<KeyValuePair<string, object>>
         {
             new("worker", worker ?? scope.Worker ?? "foreman"),
             new("prompt", prompt ?? "Describe what this stage should do."),
-            new("to", "end"),
+            new("to", to),
         };
         return YamlEditor.AddEntry(text, [.. scope.Path, "stages"], name, stage);
     }
@@ -138,7 +138,7 @@ public static class BlueprintEditor
     public static string DeleteStage(string text, BlueprintStage stage)
     {
         var scope = stage.Scope;
-        if (scope.Stages.Count <= 1) throw new YamlEditor.EditException("A scope needs at least one stage.");
+        if (scope.Stages.Count <= 1) throw new YamlEditor.EditException("A workflow needs at least one stage.");
         text = YamlEditor.Remove(text, stage.Path);
 
         // Re-read after each change: indexes shift as edges are removed.
