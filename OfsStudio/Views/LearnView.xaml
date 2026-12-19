@@ -1,0 +1,825 @@
+<UserControl x:Class="OfsStudio.Views.LearnView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    "How AI factories work": a picture-first explainer for people who have never seen one.
+    The drawings are plain XAML on fixed-size canvases, scaled down (never up) to fit.
+  -->
+  <UserControl.Resources>
+    <Style x:Key="StationTitleStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+    </Style>
+    <Style x:Key="StationCaptionStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    </Style>
+    <Style x:Key="StationStyle" TargetType="StackPanel">
+      <Setter Property="Width" Value="140" />
+      <Setter Property="Padding" Value="8,0,8,0" />
+      <Setter Property="Spacing" Value="6" />
+      <Setter Property="Canvas.Top" Value="56" />
+    </Style>
+    <Style x:Key="StationRingStyle" TargetType="Border">
+      <Setter Property="Width" Value="64" />
+      <Setter Property="Height" Value="64" />
+      <Setter Property="CornerRadius" Value="32" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style x:Key="CompactRowStyle" TargetType="Grid">
+      <Setter Property="ColumnSpacing" Value="14" />
+    </Style>
+    <Style x:Key="CompactRingStyle" TargetType="Border">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style x:Key="CompactTitleStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+    </Style>
+    <Style x:Key="CompactCaptionStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    </Style>
+    <Style x:Key="ConnectorStyle" TargetType="Line">
+      <Setter Property="Stroke" Value="{ThemeResource EdgeBrush}" />
+      <Setter Property="StrokeThickness" Value="2" />
+    </Style>
+    <Style x:Key="PictureFrameStyle" TargetType="Border">
+      <Setter Property="Height" Value="206" />
+      <Setter Property="Padding" Value="18" />
+      <Setter Property="Background" Value="{ThemeResource CanvasBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style x:Key="PartRowStyle" TargetType="Grid">
+      <Setter Property="Margin" Value="0,36,0,0" />
+      <Setter Property="ColumnSpacing" Value="40" />
+    </Style>
+    <Style x:Key="PartTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleLarge}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="PartTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyLarge}">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="MaxWidth" Value="540" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    </Style>
+    <Style x:Key="PartIconStyle" TargetType="Border">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style x:Key="FileChipStyle" TargetType="Border">
+      <Setter Property="Padding" Value="8,3,8,3" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{ThemeResource CodeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:Key="CardStyle" TargetType="Border">
+      <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style x:Key="FakeTextStyle" TargetType="Rectangle">
+      <Setter Property="Height" Value="5" />
+      <Setter Property="RadiusX" Value="2.5" />
+      <Setter Property="RadiusY" Value="2.5" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Fill" Value="{ThemeResource OutlineVariantBrush}" />
+    </Style>
+    <Style x:Key="SmallLabelStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    </Style>
+    <Style x:Key="TerminalLineStyle" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource CodeFontFamily}" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Foreground" Value="#D7DCE6" />
+    </Style>
+  </UserControl.Resources>
+
+  <Grid Background="{ThemeResource BackgroundBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- Top bar: back, home, and the page's name. -->
+    <Grid Height="54" Padding="14,0,14,0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" ColumnSpacing="14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Button Margin="-6,0,-8,0" VerticalAlignment="Center" Command="{x:Bind ViewModel.GoBackCommand, Mode=OneWay}" Style="{StaticResource ToolIconButtonStyle}" Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
+              AutomationProperties.Name="Back" ToolTipService.ToolTip="Back (Alt+Left)">
+        <FontIcon FontSize="16" Glyph="&#xE72B;" />
+      </Button>
+      <Button Grid.Column="1" Margin="-7,0,0,0" Padding="6,4,10,4" VerticalAlignment="Center" Command="{x:Bind ViewModel.CloseFactoryCommand, Mode=OneWay}" Style="{StaticResource GhostButtonStyle}"
+              AutomationProperties.Name="Home" ToolTipService.ToolTip="Home">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="30" Height="30" Background="{ThemeResource PrimaryBrush}" CornerRadius="8">
+            <FontIcon FontSize="16" Foreground="{ThemeResource OnPrimaryBrush}" Glyph="&#xE81E;" />
+          </Border>
+          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleMedium}" Text="OFS Studio" />
+        </StackPanel>
+      </Button>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Rectangle Width="1" Height="24" Fill="{ThemeResource OutlineVariantBrush}" />
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource TitleSmall}" Text="How AI factories work" />
+      </StackPanel>
+    </Grid>
+
+    <ScrollViewer x:Name="Scroller" Grid.Row="1" SizeChanged="OnScrollerSizeChanged">
+      <StackPanel x:Name="Sections" MaxWidth="1060" Padding="36,40,36,72" HorizontalAlignment="Center">
+
+        <!-- ================= The whole idea in one picture ================= -->
+        <TextBlock Style="{StaticResource DisplaySmall}" Text="How an AI factory works" TextWrapping="Wrap" />
+        <TextBlock Margin="0,12,0,0" MaxWidth="700" HorizontalAlignment="Left" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" TextWrapping="Wrap"
+                   Text="It's a team of AI agents that turns a request into finished work, one step at a time, like an assembly line." />
+
+        <Border x:Name="HeroWide" Margin="0,28,0,0" Padding="20,18,20,22" Background="{ThemeResource CanvasBackgroundBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="16">
+          <Grid>
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+              <Canvas Width="980" Height="236"
+                      AutomationProperties.Name="A request comes in. The foreman sorts it, a planner writes a plan, you approve it, a builder writes the code and a reviewer checks it, sending it back once to fix a problem. Then it is done: a pull request and a reply.">
+                <!-- Arrows between the stations -->
+                <Line X1="106" Y1="98" X2="168" Y2="98" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="165,93 174,98 165,103" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="246" Y1="98" X2="308" Y2="98" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="305,93 314,98 305,103" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="386" Y1="98" X2="448" Y2="98" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="445,93 454,98 445,103" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="526" Y1="98" X2="588" Y2="98" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="585,93 594,98 585,103" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="666" Y1="98" X2="728" Y2="98" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="725,93 734,98 725,103" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="806" Y1="98" X2="868" Y2="98" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="865,93 874,98 865,103" Fill="{ThemeResource EdgeBrush}" />
+
+                <!-- The review loop: back to the builder when something needs fixing -->
+                <Path Data="M 770,64 C 770,24 630,24 630,57" Stroke="{ThemeResource WorkerBrush2}" StrokeThickness="2" StrokeDashArray="4,3" />
+                <Polygon Points="624,55 636,55 630,64" Fill="{ThemeResource WorkerBrush2}" />
+                <TextBlock Canvas.Left="610" Canvas.Top="0" Width="180" FontSize="12.5" Foreground="{ThemeResource WorkerBrush2}" Text="found a problem? fix it" TextAlignment="Center" />
+
+                <!-- Stations: centers at x = 70, 210, 350, 490, 630, 770, 910; circles at y = 98 -->
+                <StackPanel Canvas.Left="0" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow0" Fill="{ThemeResource OnSurfaceVariantBrush}" Opacity="0" />
+                    <Border Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE8F2;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="A request" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="comes in from Slack, GitHub or an alert" />
+                </StackPanel>
+
+                <StackPanel Canvas.Left="140" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow1" Fill="{ThemeResource WorkerBrush0}" Opacity="0" />
+                    <Border Background="{ThemeResource WorkerTintBrush0}" BorderBrush="{ThemeResource WorkerBrush0}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource WorkerBrush0}" Glyph="&#xE77B;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="Foreman" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="sorts it and decides who does what" />
+                </StackPanel>
+
+                <StackPanel Canvas.Left="280" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow2" Fill="{ThemeResource WorkerBrush3}" Opacity="0" />
+                    <Border Background="{ThemeResource WorkerTintBrush3}" BorderBrush="{ThemeResource WorkerBrush3}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource WorkerBrush3}" Glyph="&#xE70F;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="Planner" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="writes a plan: what to change, and how" />
+                </StackPanel>
+
+                <StackPanel Canvas.Left="420" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow3" Fill="{ThemeResource GateBrush}" Opacity="0" />
+                    <Border Background="{ThemeResource GateTintBrush}" BorderBrush="{ThemeResource GateBrush}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource GateBrush}" Glyph="&#xE8E1;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="You" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="approve the plan, or ask for changes" />
+                </StackPanel>
+
+                <StackPanel Canvas.Left="560" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow4" Fill="{ThemeResource WorkerBrush1}" Opacity="0" />
+                    <Border Background="{ThemeResource WorkerTintBrush1}" BorderBrush="{ThemeResource WorkerBrush1}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource WorkerBrush1}" Glyph="&#xE943;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="Builder" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="writes the code and runs the tests" />
+                </StackPanel>
+
+                <StackPanel Canvas.Left="700" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow5" Fill="{ThemeResource WorkerBrush2}" Opacity="0" />
+                    <Border Background="{ThemeResource WorkerTintBrush2}" BorderBrush="{ThemeResource WorkerBrush2}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource WorkerBrush2}" Glyph="&#xE721;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="Reviewer" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="checks the work, like a colleague would" />
+                </StackPanel>
+
+                <StackPanel Canvas.Left="840" Style="{StaticResource StationStyle}">
+                  <Grid Width="84" Height="84" HorizontalAlignment="Center">
+                    <Ellipse x:Name="Glow6" Fill="{ThemeResource SuccessBrush}" Opacity="0" />
+                    <Border Background="{ThemeResource SuccessTintBrush}" BorderBrush="{ThemeResource SuccessBrush}" Style="{StaticResource StationRingStyle}">
+                      <FontIcon FontSize="24" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE8FB;" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Style="{StaticResource StationTitleStyle}" Text="Done" />
+                  <TextBlock Style="{StaticResource StationCaptionStyle}" Text="a pull request, and a reply to whoever asked" />
+                </StackPanel>
+
+                <!-- The piece of work travelling down the line (moved by the code-behind) -->
+                <Border x:Name="Token" Canvas.Top="114" Width="32" Height="24" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource PrimaryBrush}" BorderThickness="1.5" CornerRadius="6" Opacity="0">
+                  <Border.RenderTransform>
+                    <TranslateTransform x:Name="TokenMove" X="76" />
+                  </Border.RenderTransform>
+                  <FontIcon FontSize="12" Foreground="{ThemeResource PrimaryBrush}" Glyph="&#xE7C3;" />
+                </Border>
+              </Canvas>
+            </Viewbox>
+
+            <Button x:Name="PlayPause" Margin="0,-8,-10,0" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnPlayPause" Style="{StaticResource ToolIconButtonStyle}"
+                    AutomationProperties.Name="Pause the animation" ToolTipService.ToolTip="Pause the animation">
+              <FontIcon x:Name="PlayPauseIcon" FontSize="13" Glyph="&#xE769;" />
+            </Button>
+          </Grid>
+        </Border>
+        <!-- The same line, top to bottom, for phone-sized windows -->
+        <Border x:Name="HeroCompact" Margin="0,24,0,0" Padding="16,18,16,4" Background="{ThemeResource CanvasBackgroundBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="16" Visibility="Collapsed">
+          <StackPanel>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="2" Margin="0,44,0,0" HorizontalAlignment="Center" Fill="{ThemeResource EdgeBrush}" />
+              <Border Background="{ThemeResource SurfaceVariantBrush}" BorderBrush="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE8F2;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="A request" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="comes in from Slack, GitHub or an alert" />
+              </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="2" Margin="0,44,0,0" HorizontalAlignment="Center" Fill="{ThemeResource EdgeBrush}" />
+              <Border Background="{ThemeResource WorkerTintBrush0}" BorderBrush="{ThemeResource WorkerBrush0}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush0}" Glyph="&#xE77B;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="Foreman" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="sorts it and decides who does what" />
+              </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="2" Margin="0,44,0,0" HorizontalAlignment="Center" Fill="{ThemeResource EdgeBrush}" />
+              <Border Background="{ThemeResource WorkerTintBrush3}" BorderBrush="{ThemeResource WorkerBrush3}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush3}" Glyph="&#xE70F;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="Planner" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="writes a plan: what to change, and how" />
+              </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="2" Margin="0,44,0,0" HorizontalAlignment="Center" Fill="{ThemeResource EdgeBrush}" />
+              <Border Background="{ThemeResource GateTintBrush}" BorderBrush="{ThemeResource GateBrush}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource GateBrush}" Glyph="&#xE8E1;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="You" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="approve the plan, or ask for changes" />
+              </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="2" Margin="0,44,0,0" HorizontalAlignment="Center" Fill="{ThemeResource EdgeBrush}" />
+              <Border Background="{ThemeResource WorkerTintBrush1}" BorderBrush="{ThemeResource WorkerBrush1}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush1}" Glyph="&#xE943;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="Builder" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="writes the code and runs the tests" />
+              </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="2" Margin="0,44,0,0" HorizontalAlignment="Center" Fill="{ThemeResource EdgeBrush}" />
+              <Border Background="{ThemeResource WorkerTintBrush2}" BorderBrush="{ThemeResource WorkerBrush2}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush2}" Glyph="&#xE721;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="Reviewer" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="checks the work, like a colleague would" />
+                <TextBlock Margin="0,2,0,0" Foreground="{ThemeResource WorkerBrush2}" Style="{StaticResource CompactCaptionStyle}" Text="Found a problem? Back to the builder to fix it." />
+              </StackPanel>
+            </Grid>
+            <Grid Style="{StaticResource CompactRowStyle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource SuccessTintBrush}" BorderBrush="{ThemeResource SuccessBrush}" Style="{StaticResource CompactRingStyle}">
+                <FontIcon FontSize="18" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE8FB;" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Padding="0,4,0,16">
+                <TextBlock Style="{StaticResource CompactTitleStyle}" Text="Done" />
+                <TextBlock Style="{StaticResource CompactCaptionStyle}" Text="a pull request, and a reply to whoever asked" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <TextBlock Margin="2,12,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" TextWrapping="Wrap"
+                   Text="The foreman, planner, builder and reviewer are workers: AI agents with one job each. The route between them is the blueprint. The work itself happens in a code repository, usually on GitHub." />
+
+        <!-- ================= The parts ================= -->
+        <TextBlock Margin="0,64,0,0" FontWeight="SemiBold" Style="{StaticResource HeadlineSmall}" Text="The parts of a factory" />
+        <TextBlock Margin="0,8,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" TextWrapping="Wrap"
+                   Text="Six ideas. Each one is written down in a file, and OFS Studio shows you all of them." />
+
+        <!-- Workers -->
+        <Grid Style="{StaticResource PartRowStyle}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource PictureFrameStyle}">
+            <Viewbox StretchDirection="DownOnly">
+              <Canvas Width="340" Height="168">
+                <Border Canvas.Left="0" Canvas.Top="8" Width="100" Height="150" CornerRadius="10" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="0,14,0,0" Spacing="7">
+                    <Border Width="40" Height="40" HorizontalAlignment="Center" Background="{ThemeResource WorkerTintBrush3}" CornerRadius="20">
+                      <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush3}" Glyph="&#xE77B;" />
+                    </Border>
+                    <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="planner" />
+                    <Border Padding="7,1,7,2" HorizontalAlignment="Center" Background="{ThemeResource WorkerTintBrush3}" CornerRadius="8">
+                      <TextBlock FontSize="11" Foreground="{ThemeResource WorkerBrush3}" Text="writes plans" />
+                    </Border>
+                    <Rectangle Width="70" Style="{StaticResource FakeTextStyle}" />
+                    <Rectangle Width="54" Style="{StaticResource FakeTextStyle}" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="120" Canvas.Top="8" Width="100" Height="150" CornerRadius="10" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="0,14,0,0" Spacing="7">
+                    <Border Width="40" Height="40" HorizontalAlignment="Center" Background="{ThemeResource WorkerTintBrush1}" CornerRadius="20">
+                      <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush1}" Glyph="&#xE77B;" />
+                    </Border>
+                    <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="builder" />
+                    <Border Padding="7,1,7,2" HorizontalAlignment="Center" Background="{ThemeResource WorkerTintBrush1}" CornerRadius="8">
+                      <TextBlock FontSize="11" Foreground="{ThemeResource WorkerBrush1}" Text="writes code" />
+                    </Border>
+                    <Rectangle Width="70" Style="{StaticResource FakeTextStyle}" />
+                    <Rectangle Width="54" Style="{StaticResource FakeTextStyle}" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="240" Canvas.Top="8" Width="100" Height="150" CornerRadius="10" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="0,14,0,0" Spacing="7">
+                    <Border Width="40" Height="40" HorizontalAlignment="Center" Background="{ThemeResource WorkerTintBrush2}" CornerRadius="20">
+                      <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush2}" Glyph="&#xE77B;" />
+                    </Border>
+                    <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="reviewer" />
+                    <Border Padding="7,1,7,2" HorizontalAlignment="Center" Background="{ThemeResource WorkerTintBrush2}" CornerRadius="8">
+                      <TextBlock FontSize="11" Foreground="{ThemeResource WorkerBrush2}" Text="checks work" />
+                    </Border>
+                    <Rectangle Width="70" Style="{StaticResource FakeTextStyle}" />
+                    <Rectangle Width="54" Style="{StaticResource FakeTextStyle}" />
+                  </StackPanel>
+                </Border>
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource WorkerTintBrush1}" Style="{StaticResource PartIconStyle}">
+                <FontIcon FontSize="17" Foreground="{ThemeResource WorkerBrush1}" Glyph="&#xE716;" />
+              </Border>
+              <TextBlock Grid.Column="1" Style="{StaticResource PartTitleStyle}" Text="Workers: AI agents with one job each" />
+            </Grid>
+            <TextBlock Style="{StaticResource PartTextStyle}" Text="A worker is an AI model given written instructions for one kind of job: planning, coding or reviewing. A narrow job makes it better at that job. The foreman is the worker that hands out the work." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="Written in" />
+              <Border Style="{StaticResource FileChipStyle}"><TextBlock Style="{StaticResource CodeTextStyle}" Text="workers/builder/worker.md" /></Border>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- Blueprint -->
+        <Grid Style="{StaticResource PartRowStyle}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource PictureFrameStyle}">
+            <Viewbox StretchDirection="DownOnly">
+              <Canvas Width="340" Height="168">
+                <Line X1="66" Y1="35" X2="86" Y2="35" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="85,31 92,35 85,39" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="186" Y1="35" X2="218" Y2="35" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="217,31 224,35 217,39" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="272" Y1="55" X2="272" Y2="101" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="268,100 272,108 276,100" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="226" Y1="130" X2="162" Y2="130" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="162,126 155,130 162,134" Fill="{ThemeResource EdgeBrush}" />
+                <Path Data="M 318,130 H 334 V 35 H 327" Stroke="{ThemeResource WorkerBrush2}" StrokeThickness="2" StrokeDashArray="4,3" />
+                <Polygon Points="327,31 320,35 327,39" Fill="{ThemeResource WorkerBrush2}" />
+                <TextBlock Canvas.Left="284" Canvas.Top="74" Width="44" FontSize="11.5" Foreground="{ThemeResource WorkerBrush2}" Text="fix it" TextAlignment="Right" />
+
+                <Border Canvas.Left="4" Canvas.Top="20" Width="62" Height="30" Background="{ThemeResource OnSurfaceBrush}" CornerRadius="15">
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Text="Start" />
+                </Border>
+                <Border Canvas.Left="94" Canvas.Top="15" Width="92" Height="40" Style="{StaticResource CardStyle}">
+                  <Grid>
+                    <Border Width="4" Margin="-1" HorizontalAlignment="Left" Background="{ThemeResource WorkerBrush3}" CornerRadius="8,0,0,8" />
+                    <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="Plan" />
+                  </Grid>
+                </Border>
+                <Border Canvas.Left="226" Canvas.Top="15" Width="92" Height="40" Style="{StaticResource CardStyle}">
+                  <Grid>
+                    <Border Width="4" Margin="-1" HorizontalAlignment="Left" Background="{ThemeResource WorkerBrush1}" CornerRadius="8,0,0,8" />
+                    <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="Build" />
+                  </Grid>
+                </Border>
+                <Border Canvas.Left="226" Canvas.Top="110" Width="92" Height="40" Style="{StaticResource CardStyle}">
+                  <Grid>
+                    <Border Width="4" Margin="-1" HorizontalAlignment="Left" Background="{ThemeResource WorkerBrush2}" CornerRadius="8,0,0,8" />
+                    <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="Review" />
+                  </Grid>
+                </Border>
+                <Border Canvas.Left="117" Canvas.Top="112" Width="36" Height="36" Background="{ThemeResource SuccessTintBrush}" BorderBrush="{ThemeResource SuccessBrush}" BorderThickness="2" CornerRadius="18">
+                  <FontIcon FontSize="14" Foreground="{ThemeResource SuccessBrush}" Glyph="&#xE8FB;" />
+                </Border>
+                <TextBlock Canvas.Left="72" Canvas.Top="122" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Text="Done" />
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource WorkerTintBrush0}" Style="{StaticResource PartIconStyle}">
+                <FontIcon FontSize="17" Foreground="{ThemeResource WorkerBrush0}" Glyph="&#xE81E;" />
+              </Border>
+              <TextBlock Grid.Column="1" Style="{StaticResource PartTitleStyle}" Text="The blueprint: the route work follows" />
+            </Grid>
+            <TextBlock Style="{StaticResource PartTextStyle}" Text="It lists the steps (called stages), which worker does each one, and where the work goes next. Work can take a different path depending on the request, or loop back to fix what a reviewer found." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="Written in" />
+              <Border Style="{StaticResource FileChipStyle}"><TextBlock Style="{StaticResource CodeTextStyle}" Text="factory.yaml" /></Border>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- Automations -->
+        <Grid Style="{StaticResource PartRowStyle}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource PictureFrameStyle}">
+            <Viewbox StretchDirection="DownOnly">
+              <Canvas Width="340" Height="168">
+                <Path Data="M 140,23 H 158 V 143 M 140,63 H 158 M 140,103 H 158 M 140,143 H 158 M 158,83 H 178" Stroke="{ThemeResource EdgeBrush}" StrokeThickness="1.8" />
+                <Polygon Points="177,79 185,83 177,87" Fill="{ThemeResource EdgeBrush}" />
+                <Line X1="251" Y1="83" X2="272" Y2="83" Style="{StaticResource ConnectorStyle}" />
+                <Polygon Points="271,79 279,83 271,87" Fill="{ThemeResource EdgeBrush}" />
+
+                <Border Canvas.Left="0" Canvas.Top="7" Width="140" Height="32" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="10,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="13" Foreground="{ThemeResource WorkerBrush5}" Glyph="&#xE8F2;" />
+                    <TextBlock FontSize="12.5" Text="Slack message" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="0" Canvas.Top="47" Width="140" Height="32" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="10,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="13" Foreground="{ThemeResource WorkerBrush5}" Glyph="&#xE7C3;" />
+                    <TextBlock FontSize="12.5" Text="New GitHub issue" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="0" Canvas.Top="87" Width="140" Height="32" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="10,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="13" Foreground="{ThemeResource WorkerBrush5}" Glyph="&#xE7BA;" />
+                    <TextBlock FontSize="12.5" Text="Error alert" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="0" Canvas.Top="127" Width="140" Height="32" Style="{StaticResource CardStyle}">
+                  <StackPanel Padding="10,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="13" Foreground="{ThemeResource WorkerBrush5}" Glyph="&#xE787;" />
+                    <TextBlock FontSize="12.5" Text="Every Monday" />
+                  </StackPanel>
+                </Border>
+
+                <Border Canvas.Left="187" Canvas.Top="67" Width="64" Height="32" Background="{ThemeResource OnSurfaceBrush}" CornerRadius="16">
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SurfaceBrush}" Text="Start" />
+                </Border>
+                <Border Canvas.Left="282" Canvas.Top="63" Width="40" Height="40" Background="{ThemeResource WorkerTintBrush0}" CornerRadius="20">
+                  <FontIcon FontSize="18" Foreground="{ThemeResource WorkerBrush0}" Glyph="&#xE77B;" />
+                </Border>
+                <TextBlock Canvas.Left="274" Canvas.Top="108" Width="56" FontSize="11.5" Foreground="{ThemeResource OnSurfaceVariantBrush}" Text="foreman" TextAlignment="Center" />
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource WorkerTintBrush5}" Style="{StaticResource PartIconStyle}">
+                <FontIcon FontSize="17" Foreground="{ThemeResource WorkerBrush5}" Glyph="&#xE945;" />
+              </Border>
+              <TextBlock Grid.Column="1" Style="{StaticResource PartTitleStyle}" Text="Automations: what starts the work" />
+            </Grid>
+            <TextBlock Style="{StaticResource PartTextStyle}" Text="Nobody presses a start button. A message in Slack, a new GitHub issue, an error alert or a schedule starts a run, and the request goes to the foreman (or straight to a stage)." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="Written in" />
+              <Border Style="{StaticResource FileChipStyle}"><TextBlock Style="{StaticResource CodeTextStyle}" Text="automations/slack-intake/automation.md" /></Border>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- Runners -->
+        <Grid Style="{StaticResource PartRowStyle}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource PictureFrameStyle}">
+            <Viewbox StretchDirection="DownOnly">
+              <Canvas Width="340" Height="168">
+                <Border Canvas.Left="10" Canvas.Top="6" Width="320" Height="156" Background="#1C2230" BorderBrush="#2E3647" BorderThickness="1" CornerRadius="10">
+                  <StackPanel>
+                    <Grid Height="28" Padding="12,0,12,0" BorderBrush="#2E3647" BorderThickness="0,0,0,1">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="9" Height="9" Fill="#FF5F57" />
+                        <Ellipse Width="9" Height="9" Fill="#FEBC2E" />
+                        <Ellipse Width="9" Height="9" Fill="#28C840" />
+                      </StackPanel>
+                      <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="#9AA4B8" Text="linux · 8 CPUs · 32 GB" />
+                    </Grid>
+                    <StackPanel Padding="14,12,14,0" Spacing="6">
+                      <TextBlock Style="{StaticResource TerminalLineStyle}" Text="$ git clone acme/storefront" />
+                      <TextBlock Style="{StaticResource TerminalLineStyle}" Text="$ npm install" />
+                      <TextBlock Style="{StaticResource TerminalLineStyle}" Text="$ npm test" />
+                      <TextBlock Foreground="#5FD3B0" Style="{StaticResource TerminalLineStyle}" Text="✓ 248 tests passed" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource WorkerTintBrush4}" Style="{StaticResource PartIconStyle}">
+                <FontIcon FontSize="17" Foreground="{ThemeResource WorkerBrush4}" Glyph="&#xE977;" />
+              </Border>
+              <TextBlock Grid.Column="1" Style="{StaticResource PartTitleStyle}" Text="Runners: the computers they work on" />
+            </Grid>
+            <TextBlock Style="{StaticResource PartTextStyle}" Text="Each worker gets a fresh machine in the cloud with the code on it, so it can install things, build and run the tests without touching anyone's laptop." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="Written in" />
+              <Border Style="{StaticResource FileChipStyle}"><TextBlock Style="{StaticResource CodeTextStyle}" Text="runners/linux.yaml" /></Border>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- Skills -->
+        <Grid Style="{StaticResource PartRowStyle}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource PictureFrameStyle}">
+            <Viewbox StretchDirection="DownOnly">
+              <Canvas Width="340" Height="168">
+                <Border Canvas.Left="44" Canvas.Top="12" Width="236" Height="42" RenderTransformOrigin="0.5,0.5" Style="{StaticResource CardStyle}">
+                  <Border.RenderTransform>
+                    <RotateTransform Angle="-2" />
+                  </Border.RenderTransform>
+                  <StackPanel Padding="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+                    <FontIcon FontSize="14" Foreground="{ThemeResource WorkerBrush6}" Glyph="&#xE8F1;" />
+                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="How we write plans" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="60" Canvas.Top="64" Width="236" Height="42" RenderTransformOrigin="0.5,0.5" Style="{StaticResource CardStyle}">
+                  <Border.RenderTransform>
+                    <RotateTransform Angle="1.5" />
+                  </Border.RenderTransform>
+                  <StackPanel Padding="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+                    <FontIcon FontSize="14" Foreground="{ThemeResource WorkerBrush6}" Glyph="&#xE8F1;" />
+                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="Investigating a crash" />
+                  </StackPanel>
+                </Border>
+                <Border Canvas.Left="36" Canvas.Top="116" Width="236" Height="42" RenderTransformOrigin="0.5,0.5" Style="{StaticResource CardStyle}">
+                  <Border.RenderTransform>
+                    <RotateTransform Angle="-1" />
+                  </Border.RenderTransform>
+                  <StackPanel Padding="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+                    <FontIcon FontSize="14" Foreground="{ThemeResource WorkerBrush6}" Glyph="&#xE8F1;" />
+                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="Updating dependencies" />
+                  </StackPanel>
+                </Border>
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource WorkerTintBrush6}" Style="{StaticResource PartIconStyle}">
+                <FontIcon FontSize="17" Foreground="{ThemeResource WorkerBrush6}" Glyph="&#xE8F1;" />
+              </Border>
+              <TextBlock Grid.Column="1" Style="{StaticResource PartTitleStyle}" Text="Skills: how-to notes" />
+            </Grid>
+            <TextBlock Style="{StaticResource PartTextStyle}" Text="Your team's know-how, written once: how you write plans, how to investigate a crash. A worker reads a skill when the task calls for it." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="Written in" />
+              <Border Style="{StaticResource FileChipStyle}"><TextBlock Style="{StaticResource CodeTextStyle}" Text="skills/write-plans/SKILL.md" /></Border>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- Gates -->
+        <Grid Style="{StaticResource PartRowStyle}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource PictureFrameStyle}">
+            <Viewbox StretchDirection="DownOnly">
+              <Canvas Width="340" Height="168">
+                <Border Canvas.Left="30" Canvas.Top="10" Width="280" Height="148" Padding="16,14,16,14" CornerRadius="12" Style="{StaticResource CardStyle}">
+                  <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Border Width="32" Height="32" Background="{ThemeResource GateTintBrush}" CornerRadius="16">
+                        <FontIcon FontSize="15" Foreground="{ThemeResource GateBrush}" Glyph="&#xE72E;" />
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="13.5" FontWeight="SemiBold" Text="Approve the plan?" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource OnSurfaceVariantBrush}" Text="The work waits for you" />
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                      <Rectangle Width="230" HorizontalAlignment="Left" Style="{StaticResource FakeTextStyle}" />
+                      <Rectangle Width="170" HorizontalAlignment="Left" Style="{StaticResource FakeTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Padding="14,5,14,6" Background="{ThemeResource SuccessTintBrush}" BorderBrush="{ThemeResource SuccessBrush}" BorderThickness="1" CornerRadius="6">
+                        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SuccessBrush}" Text="Approve" />
+                      </Border>
+                      <Border Padding="14,5,14,6" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="6">
+                        <TextBlock FontSize="12" Text="Ask for changes" />
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Background="{ThemeResource GateTintBrush}" Style="{StaticResource PartIconStyle}">
+                <FontIcon FontSize="17" Foreground="{ThemeResource GateBrush}" Glyph="&#xE72E;" />
+              </Border>
+              <TextBlock Grid.Column="1" Style="{StaticResource PartTitleStyle}" Text="Gates: people stay in charge" />
+            </Grid>
+            <TextBlock Style="{StaticResource PartTextStyle}" Text="A gate pauses the work until a person says yes, for example before a big change. And what comes out is a pull request that people review like any other change." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="Written in" />
+              <Border Style="{StaticResource FileChipStyle}"><TextBlock Style="{StaticResource CodeTextStyle}" Text="factory.yaml" /></Border>
+              <TextBlock VerticalAlignment="Center" Style="{StaticResource SmallLabelStyle}" Text="on the stage that waits" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <!-- ================= It's all files ================= -->
+        <Grid x:Name="FilesCard" Margin="0,72,0,0" Padding="28" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="16" ColumnSpacing="40">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Spacing="12">
+            <TextBlock FontWeight="SemiBold" Style="{StaticResource HeadlineSmall}" Text="It's all a folder of text files" TextWrapping="Wrap" />
+            <TextBlock MaxWidth="480" HorizontalAlignment="Left" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyLarge}" TextWrapping="Wrap"
+                       Text="That folder is the factory. OFS Studio opens it, draws it, checks it for mistakes and lets you change it. Running the agents is the job of a platform, such as Warp's." />
+            <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Spacing="10">
+              <Button Command="{x:Bind ViewModel.OpenSampleCommand, Mode=OneWay}" CommandParameter="acme-engineering" Style="{StaticResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon FontSize="14" Glyph="&#xE8F1;" />
+                  <TextBlock Text="Open a full example" />
+                </StackPanel>
+              </Button>
+              <Button Command="{x:Bind ViewModel.NewFactoryCommand, Mode=OneWay}" Style="{StaticResource OutlineButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon FontSize="14" Glyph="&#xE710;" />
+                  <TextBlock Text="Start from scratch" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+
+          <Border Grid.Column="1" Padding="18,14,18,16" Background="{ThemeResource CodeBackgroundBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="12">
+            <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+            <Grid ColumnSpacing="14" RowSpacing="9">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <FontIcon FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE8B7;" />
+              <TextBlock Grid.Column="1" FontWeight="SemiBold" Style="{StaticResource CodeTextStyle}" Text="my-factory/" />
+
+              <TextBlock Grid.Row="1" Grid.Column="1" Margin="18,0,0,0" Style="{StaticResource CodeTextStyle}" Text="factory.yaml" />
+              <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="6"><Ellipse Width="8" Height="8" Fill="{ThemeResource WorkerBrush0}" /><TextBlock Style="{StaticResource SmallLabelStyle}" Text="the blueprint" /></StackPanel>
+
+              <TextBlock Grid.Row="2" Grid.Column="1" Margin="18,0,0,0" Style="{StaticResource CodeTextStyle}" Text="workers/builder/worker.md" />
+              <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" Spacing="6"><Ellipse Width="8" Height="8" Fill="{ThemeResource WorkerBrush1}" /><TextBlock Style="{StaticResource SmallLabelStyle}" Text="a worker" /></StackPanel>
+
+              <TextBlock Grid.Row="3" Grid.Column="1" Margin="18,0,0,0" Style="{StaticResource CodeTextStyle}" Text="automations/slack-intake/automation.md" />
+              <StackPanel Grid.Row="3" Grid.Column="2" Orientation="Horizontal" Spacing="6"><Ellipse Width="8" Height="8" Fill="{ThemeResource WorkerBrush5}" /><TextBlock Style="{StaticResource SmallLabelStyle}" Text="what starts work" /></StackPanel>
+
+              <TextBlock Grid.Row="4" Grid.Column="1" Margin="18,0,0,0" Style="{StaticResource CodeTextStyle}" Text="runners/linux.yaml" />
+              <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal" Spacing="6"><Ellipse Width="8" Height="8" Fill="{ThemeResource WorkerBrush4}" /><TextBlock Style="{StaticResource SmallLabelStyle}" Text="a computer" /></StackPanel>
+
+              <TextBlock Grid.Row="5" Grid.Column="1" Margin="18,0,0,0" Style="{StaticResource CodeTextStyle}" Text="skills/write-plans/SKILL.md" />
+              <StackPanel Grid.Row="5" Grid.Column="2" Orientation="Horizontal" Spacing="6"><Ellipse Width="8" Height="8" Fill="{ThemeResource WorkerBrush6}" /><TextBlock Style="{StaticResource SmallLabelStyle}" Text="how-to notes" /></StackPanel>
+            </Grid>
+            </Viewbox>
+          </Border>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

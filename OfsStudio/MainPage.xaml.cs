@@ -60,6 +60,9 @@ public sealed partial class MainPage : Page
             ViewModel.GoBackCommand.Execute(null);
         };
         KeyboardAccelerators.Add(altLeft);
+
+        // A page-wide shortcut otherwise shows an "Alt+Left" tooltip wherever the pointer rests.
+        KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
             if (!e.GetCurrentPoint(this).Properties.IsXButton1Pressed) return;

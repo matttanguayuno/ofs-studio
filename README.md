@@ -12,6 +12,10 @@ The goal is to find out what first-class OFS support could look like in a design
 
 **Open a factory.** The start page has three buttons, **Start from scratch**, **Open your own folder** (pick the folder that contains `factory.yaml`) and **Open from GitHub**, and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. The Samples menu in the top bar lists them too. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
 
+**New to AI factories?** **How it works** in the top bar (or the link on the start page) opens a one-page, picture-first explainer: an animated assembly line that follows one request from the foreman to a finished pull request, then the six parts of a factory (workers, the blueprint, automations, runners, skills and gates), each with a small drawing and the file it lives in.
+
+![How AI factories work](docs/screenshots/learn.png)
+
 **Open from GitHub.** Paste `owner/repo`, or any github.com link to a repository, a branch, a folder, a file or a pull request. When the repository holds several factories, you pick one; the ones that a branch or pull request changes are listed first (and a pull request that changes a single factory opens it directly). In the top bar, the branch button switches the same factory folder to another branch, and the arrow opens it on github.com. Edits stay in the app until you save a copy to a folder. Private repositories need a token that can read the repository's contents: it is kept only while the page is open, and is sent only to GitHub.
 
 **Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. You get:

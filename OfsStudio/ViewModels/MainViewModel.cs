@@ -16,6 +16,9 @@ public enum StudioView
     Blueprint,
     Document,
     Changes,
+
+    /// <summary>"How AI factories work": a picture-first explainer for newcomers.</summary>
+    Learn,
 }
 
 [Microsoft.UI.Xaml.Data.Bindable]
@@ -78,7 +81,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     public AnalysisResult? Analysis { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsOverview), nameof(IsBlueprint), nameof(IsDocument), nameof(IsChanges), nameof(HasWorkspace), nameof(IsInspectorVisible))]
+    [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsOverview), nameof(IsBlueprint), nameof(IsDocument), nameof(IsChanges), nameof(IsLearn), nameof(HasWorkspace), nameof(IsInspectorVisible))]
     private StudioView _view = StudioView.Welcome;
 
     public bool IsWelcome => View == StudioView.Welcome;
@@ -91,7 +94,10 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
 
     public bool IsChanges => View == StudioView.Changes;
 
-    public bool HasWorkspace => Workspace is not null && View != StudioView.Welcome;
+    public bool IsLearn => View == StudioView.Learn;
+
+    /// <summary>The factory's own pages (top bar, files, status bar) show; the start page and the explainer stand alone.</summary>
+    public bool HasWorkspace => Workspace is not null && View is not (StudioView.Welcome or StudioView.Learn);
 
     public bool IsInspectorVisible => IsBlueprint && Blueprint.HasBlueprint;
 
@@ -339,6 +345,9 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
                 break;
         }
     }
+
+    [RelayCommand]
+    private void ShowLearn() => Navigate(() => View = StudioView.Learn);
 
     [RelayCommand]
     private void ShowOverview() => Navigate(() =>
