@@ -1,0 +1,113 @@
+schemaVersion: "0.2.0"
+name: contoso-field
+description: >-
+  Builds and checks UI changes to Contoso Field, an Uno Platform app for field
+  technicians that runs on iOS, Windows, desktop and the web. Every change is run
+  and screenshotted on each platform before a person reviews it.
+
+codeForges:
+  - github
+
+repositories:
+  - owner: contoso
+    name: field-app
+
+# Uno's documentation, for every worker.
+mcpServers:
+  uno:
+    url: https://mcp.platform.uno/v1
+
+workerDefaults:
+  model: claude-sonnet-4-6
+  runner: uno-linux
+
+scorerDefaults:
+  model: claude-haiku-4-5
+  runner: uno-linux
+
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  stages:
+    triage:
+      worker: foreman
+      outputs: The screens affected, acceptance criteria a screenshot can confirm, and open design questions.
+      prompt: >-
+        Read the request, find the pages and view models it touches, and write
+        acceptance criteria that a screenshot or the visual tree can confirm.
+      to:
+        - stage: change
+          when: The request is a clear UI or behavior change.
+        - stage: handoff
+          when: The request is a question, or needs a design decision first.
+
+    # The implementer drives this scope and sends each check to a verifier on the right machine.
+    change:
+      displayName: Build & check
+      description: Makes the change, then runs it on each platform until every check passes.
+      worker: implementer
+      inputs: Triage findings and acceptance criteria.
+      outputs: Draft pull request URL, and before and after screenshots for each platform.
+      start:
+        to: implement
+      stages:
+        implement:
+          worker: implementer
+          prompt: >-
+            Make the change following Uno Platform practices, build the desktop
+            version, and open a draft pull request.
+          to: check-desktop-web
+        check-desktop-web:
+          displayName: Check desktop & web
+          worker: verifier
+          outputs: Pass or fail for each acceptance criterion, with screenshots.
+          prompt: Run the desktop and WebAssembly versions with the uno-app-checks skill and check each acceptance criterion.
+          to:
+            - stage: implement
+              when: A check failed. Send the failures and screenshots back.
+            - stage: check-ios
+              when: Every check passed on desktop and WebAssembly.
+        check-ios:
+          displayName: Check iOS
+          worker: ios-verifier
+          outputs: Pass or fail for each acceptance criterion, with screenshots.
+          prompt: Run the iOS version in the simulator with the uno-app-checks skill and check each acceptance criterion.
+          to:
+            - stage: implement
+              when: A check failed. Send the failures and screenshots back.
+            - stage: check-windows
+              when: Every check passed on iOS.
+        check-windows:
+          displayName: Check Windows
+          worker: windows-verifier
+          outputs: Pass or fail for each acceptance criterion, with screenshots.
+          prompt: Run the Windows version with the uno-app-checks skill and check each acceptance criterion.
+          to:
+            - stage: implement
+              when: A check failed. Send the failures and screenshots back.
+            - stage: end
+              when: Every check passed on Windows.
+      to: review
+
+    review:
+      displayName: Visual review
+      worker: foreman
+      prompt: >-
+        Post the before and after screenshots for each platform on the pull
+        request, next to the acceptance criteria they confirm.
+      gates:
+        visual_signoff:
+          when: Every change, before the pull request leaves draft.
+          prompt: Compare the before and after screenshots on each platform. Approve the change, or say what to change.
+          outputs: "'approved' to finish, or 'revise' with what to change."
+      to:
+        - stage: change
+          when: The reviewer returned 'revise' with what to change.
+        - stage: handoff
+          when: The reviewer approved.
+
+    handoff:
+      worker: foreman
+      prompt: Mark the pull request ready for review, link it on the issue, and say what was checked on each platform.
+      to: end

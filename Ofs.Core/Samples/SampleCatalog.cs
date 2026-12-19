@@ -12,6 +12,7 @@ public static class SampleCatalog
     public static IReadOnlyList<SampleInfo> Samples { get; } =
     [
         new("acme-engineering", "Acme engineering", "A complete example: five stages, a human approval and a build-and-review loop."),
+        new("uno-app", "Uno app factory", "An Uno Platform app's factory: every change is run and checked on desktop, web, iOS and Windows, with screenshots for the reviewer."),
         new("quickstart", "Single-repo quickstart", "The smallest working factory: a coordinator and one coding agent, no workflow diagram."),
         new("needs-fixes", "Needs fixes", "Broken on purpose, to show how mistakes are reported."),
     ];

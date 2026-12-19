@@ -123,9 +123,9 @@
                  Visibility="{x:Bind ViewModel.HasStatus, Mode=OneWay}" />
 
       <TextBlock Margin="0,56,0,14" HorizontalAlignment="Center" Style="{StaticResource SectionTitleTextStyle}" Text="OR OPEN A SAMPLE" />
-      <ItemsRepeater MaxWidth="784" ItemTemplate="{StaticResource SampleCardTemplate}" ItemsSource="{x:Bind ViewModel.SampleCards, Mode=OneWay}">
+      <ItemsRepeater MaxWidth="1040" ItemTemplate="{StaticResource SampleCardTemplate}" ItemsSource="{x:Bind ViewModel.SampleCards, Mode=OneWay}">
         <ItemsRepeater.Layout>
-          <UniformGridLayout ItemsJustification="Center" ItemsStretch="None" MaximumRowsOrColumns="3" MinColumnSpacing="16" MinItemWidth="248" MinRowSpacing="16" />
+          <UniformGridLayout x:Name="SampleGrid" ItemsJustification="Center" ItemsStretch="None" MaximumRowsOrColumns="4" MinColumnSpacing="16" MinItemWidth="248" MinRowSpacing="16" />
         </ItemsRepeater.Layout>
       </ItemsRepeater>
     </StackPanel>

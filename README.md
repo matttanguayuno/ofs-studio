@@ -10,7 +10,7 @@ The goal is to find out what first-class OFS support could look like in a design
 
 ## What it does
 
-**Open a factory.** The start page has three buttons, **Start from scratch**, **Open your own folder** (pick the folder that contains `factory.yaml`) and **Open from GitHub**, and a picture of each bundled sample: a full one (`acme-engineering`), a minimal one (`quickstart`) and a deliberately broken one (`needs-fixes`), which shows how errors look. Later, the **Open** menu in the top bar has the same choices and lists the samples. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
+**Open a factory.** The start page has three buttons, **Start from scratch**, **Open your own folder** (pick the folder that contains `factory.yaml`) and **Open from GitHub**, and a picture of each bundled sample: a full one (`acme-engineering`); an Uno Platform app's factory (`uno-app`), where every change is run and screenshotted on desktop, web, iOS and Windows before a person reviews it; a minimal one (`quickstart`); and a deliberately broken one (`needs-fixes`), which shows how errors look. Later, the **Open** menu in the top bar has the same choices and lists the samples. In Chrome and Edge, folders are opened with the File System Access API, so Save writes back to them. Firefox and Safari can open a folder too (it is read in as an upload), but they cannot write it back.
 
 **New to AI factories?** **How it works** in the top bar (or the link on the start page) opens a one-page, picture-first explainer: an animated assembly line that follows one request from the foreman to a finished pull request, then the six parts of a factory (workers, the blueprint, automations, runners, skills and gates), each with a small drawing and the file it lives in.
 
@@ -92,7 +92,7 @@ Every edit, on the diagram or in the inspector, is a surgical text edit of `fact
 |---|---|
 | `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – the blueprint's layered layout and edge routing, and the factory map (what starts each worker, where it runs, what checks it)<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Samples` |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout, and `Controls/FactoryMapView` draws the Overview's map. |
-| `OfsStudio.Tests` | 71 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 73 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub) and comparison. The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 

@@ -51,7 +51,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Changes = new ChangesViewModel(this);
         foreach (var s in SampleCatalog.Samples) Samples.Add(s);
         SampleCard Card(string id, string title) => new(id, title, SampleCatalog.Samples.First(s => s.Id == id).Description, OpenSampleCommand);
-        SampleCards = [Card("acme-engineering", "Full example"), Card("quickstart", "Smallest factory"), Card("needs-fixes", "See how errors look")];
+        SampleCards = [Card("acme-engineering", "Full example"), Card("uno-app", "Uno app factory"), Card("quickstart", "Smallest factory"), Card("needs-fixes", "See how errors look")];
     }
 
     /// <summary>Asks the user to confirm discarding unsaved edits. Set by the page.</summary>

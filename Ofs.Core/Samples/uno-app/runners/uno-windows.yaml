@@ -1,0 +1,9 @@
+description: Windows with the .NET SDK. Builds and runs the Windows version.
+instanceShape:
+  vcpus: 8
+  memoryGb: 16
+platform:
+  os: windows
+  arch: x86_64
+setupCommands:
+  - dotnet tool install --global Uno.DevServer

@@ -1,0 +1,13 @@
+description: Linux with the .NET SDK and Uno's tools. Builds and runs the desktop and WebAssembly versions.
+instanceShape:
+  vcpus: 8
+  memoryGb: 16
+platform:
+  os: linux
+  arch: x86_64
+  linux:
+    dockerImage: mcr.microsoft.com/dotnet/sdk:10.0
+setupCommands:
+  - export PAGER=cat
+  - dotnet tool install --global Uno.DevServer
+  - export PATH="$PATH:$HOME/.dotnet/tools"

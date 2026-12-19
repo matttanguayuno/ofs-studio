@@ -25,6 +25,19 @@ public class FactoryMapTests
     }
 
     [Test]
+    public void Uno_app_checks_each_platform_on_its_own_runner()
+    {
+        var map = Map("uno-app");
+        map.Runners.Select(r => (r.Name, string.Join(",", r.Workers))).Should().Equal(
+            ("uno-linux", "foreman,implementer,verifier"),
+            ("uno-macos", "ios-verifier"),
+            ("uno-windows", "windows-verifier"));
+        map.FindWorker("ios-verifier")!.Stages.Select(s => s.Name).Should().Equal("check-ios");
+        map.Automations.Single(a => a.Model.Name == "uno-update").Worker.Should().Be("implementer"); // the change scope is the implementer's
+        map.Checks.Single().Workers.Should().Equal("implementer");
+    }
+
+    [Test]
     public void Acme_workers_come_foreman_first_and_run_on_their_runner_or_the_default()
     {
         var map = Map("acme-engineering");

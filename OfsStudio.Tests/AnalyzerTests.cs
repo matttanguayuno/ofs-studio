@@ -10,6 +10,7 @@ public class AnalyzerTests
 
     [TestCase("acme-engineering")]
     [TestCase("quickstart")]
+    [TestCase("uno-app")]
     public void Valid_samples_have_no_errors_or_warnings(string sample)
     {
         var result = Analyze(sample);
