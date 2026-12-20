@@ -68,6 +68,8 @@ public sealed partial class DocumentViewModel : ObservableObject
 
     public bool HasNoProblems => Problems.Count == 0;
 
+    public string ProblemsHeading => ProblemHeading.ForCount(Problems.Count);
+
     public bool HasEffective => Effective.Count > 0;
 
     public bool HasDetails => Details.Count > 0;
@@ -232,6 +234,7 @@ public sealed partial class DocumentViewModel : ObservableObject
 
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(HasNoProblems));
+        OnPropertyChanged(nameof(ProblemsHeading));
         OnPropertyChanged(nameof(HasEffective));
         OnPropertyChanged(nameof(HasDetails));
     }
