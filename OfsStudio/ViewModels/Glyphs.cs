@@ -31,4 +31,5 @@ public static class Glyphs
     public const string Cloud = "\uE753";
     public const string External = "\uE8A7";
     public const string Edit = "\uE70F";
+    public const string Search = "\uE721";
 }

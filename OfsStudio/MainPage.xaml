@@ -57,8 +57,48 @@
         <!-- Small label inside a section -->
         <TextBlock Margin="{x:Bind CaptionMargin}" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelMedium}" Text="{x:Bind Label}" Visibility="{x:Bind IsCaption}" />
 
-        <!-- Nothing matches the filter -->
-        <TextBlock Margin="24,12,16,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" TextWrapping="Wrap" Visibility="{x:Bind IsEmpty}" />
+        <!-- Nothing matches the search, or the lines found were cut short -->
+        <TextBlock Margin="24,12,16,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" TextWrapping="Wrap" Visibility="{x:Bind IsMessage}" />
+
+        <!-- "Text in files": the heading of the lines found in the files, with how much matched -->
+        <Grid Margin="8,10,8,2" Padding="8,8,10,2" ColumnSpacing="9" Visibility="{x:Bind IsTextHeader}" AutomationProperties.Name="{x:Bind AccessibleName}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <FontIcon Grid.Column="1" FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind Glyph}" />
+          <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13.5" FontWeight="SemiBold" Text="{x:Bind Label}" />
+          <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,2,0,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelMedium}" Text="{x:Bind Detail}" />
+        </Grid>
+
+        <!-- A file with matching lines -->
+        <Border Margin="8,4,8,0" Padding="29,5,10,3" CornerRadius="6" ToolTipService.ToolTip="{x:Bind Tooltip}" Visibility="{x:Bind IsTextFile}" AutomationProperties.Name="{x:Bind AccessibleName}">
+          <Grid ColumnSpacing="9">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="14" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <FontIcon FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind Glyph}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource BodyMedium}" Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+          </Grid>
+        </Border>
+
+        <!-- A matching line: its number and its text -->
+        <Border Margin="8,0,8,0" Padding="29,3,10,3" CornerRadius="6" ToolTipService.ToolTip="{x:Bind Tooltip}" Visibility="{x:Bind IsTextLine}" AutomationProperties.Name="{x:Bind AccessibleName}">
+          <Grid Margin="23,0,0,0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" MinWidth="22" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelMedium}" Text="{x:Bind LineText}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+          </Grid>
+        </Border>
 
         <!-- File -->
         <Border Margin="8,1,8,1" Padding="29,5,10,5"
@@ -323,12 +363,12 @@
         <StackPanel Grid.Row="1" Padding="16,2,16,6" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0" Spacing="10">
           <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelLarge}" Text="What's inside" />
           <Grid>
-            <TextBox Padding="30,6,30,6" PlaceholderText="Filter by name" Style="{StaticResource CompactTextBoxStyle}"
+            <TextBox Padding="30,6,30,6" PlaceholderText="Search files" Style="{StaticResource CompactTextBoxStyle}"
                      Text="{x:Bind ViewModel.ExplorerFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Filter the factory's files by name" />
+                     AutomationProperties.Name="Search the factory's files by name or text" />
             <FontIcon Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE721;" IsHitTestVisible="False" />
             <Button Margin="0,0,2,0" Padding="6" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="0" Command="{x:Bind ViewModel.ClearExplorerFilterCommand}" Style="{StaticResource ToolIconButtonStyle}"
-                    Visibility="{x:Bind ViewModel.HasExplorerFilter, Mode=OneWay}" AutomationProperties.Name="Clear the filter" ToolTipService.ToolTip="Clear">
+                    Visibility="{x:Bind ViewModel.HasExplorerFilter, Mode=OneWay}" AutomationProperties.Name="Clear the search" ToolTipService.ToolTip="Clear">
               <FontIcon FontSize="10" Glyph="&#xE711;" />
             </Button>
           </Grid>

@@ -17,8 +17,20 @@ public enum ExplorerKind
 
     File,
 
-    /// <summary>Shown when the filter matches nothing.</summary>
+    /// <summary>Shown when the search matches nothing.</summary>
     Empty,
+
+    /// <summary>The "Text in files" heading of the search, with how much matched.</summary>
+    TextHeader,
+
+    /// <summary>A file with matching lines, in the "Text in files" section.</summary>
+    TextFile,
+
+    /// <summary>A matching line: its number and text. Picking it opens the file at that line.</summary>
+    TextLine,
+
+    /// <summary>A short remark under a list ("Showing the first 100 lines").</summary>
+    Note,
 }
 
 /// <summary>A line of the left menu: one of the factory's pages, a section, or a file.</summary>
@@ -75,6 +87,31 @@ public sealed partial class ExplorerItem : ObservableObject
     public bool IsEmpty => Kind == ExplorerKind.Empty;
 
     public bool IsEntry => Kind == ExplorerKind.File;
+
+    public bool IsTextHeader => Kind == ExplorerKind.TextHeader;
+
+    public bool IsTextFile => Kind == ExplorerKind.TextFile;
+
+    public bool IsTextLine => Kind == ExplorerKind.TextLine;
+
+    /// <summary>A plain message: nothing matches, or the list was cut short.</summary>
+    public bool IsMessage => Kind is ExplorerKind.Empty or ExplorerKind.Note;
+
+    /// <summary>Picking it shows a page or opens a file (so a drawer closes), rather than opening a section.</summary>
+    public bool Opens => IsPage || Kind is ExplorerKind.File or ExplorerKind.TextFile or ExplorerKind.TextLine;
+
+    /// <summary>On a matching line: its 1-based number.</summary>
+    public int Line { get; init; }
+
+    public string LineText => Line.ToString();
+
+    /// <summary>What a screen reader says for the line.</summary>
+    public string AccessibleName => Kind switch
+    {
+        ExplorerKind.TextHeader => $"{Label}, {Detail}",
+        ExplorerKind.TextLine => $"Line {Line}: {Label}",
+        _ => Label,
+    };
 
     public Thickness IndentMargin => new(Indent * 16, 0, 0, 0);
 

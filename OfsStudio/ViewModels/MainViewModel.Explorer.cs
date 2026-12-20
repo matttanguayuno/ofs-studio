@@ -20,7 +20,10 @@ public sealed partial class MainViewModel
     /// <summary>The lines of the open sections, as shown.</summary>
     public ObservableCollection<ExplorerItem> Explorer { get; } = [];
 
-    /// <summary>Text typed in the filter box: shows only the files whose name or path contains it.</summary>
+    /// <summary>
+    /// Text typed in the search box: shows only the files whose name or path contains it, then, from two characters,
+    /// the lines of the factory's own files that contain it.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasExplorerFilter))]
     private string _explorerFilter = "";
@@ -184,11 +187,15 @@ public sealed partial class MainViewModel
         foreach (var f in files) items.Add(Entry(f, section, label?.Invoke(f) ?? f.Name ?? f.FileName));
     }
 
-    /// <summary>Lays out the open sections, or, while filtering, every file that matches.</summary>
+    /// <summary>The lines last listed under "Text in files".</summary>
+    private TextSearchResult _textResult = TextSearchResult.None;
+
+    /// <summary>Lays out the open sections, or, while searching, every file whose name matches and every matching line.</summary>
     private void ShowSections()
     {
         Explorer.Clear();
         var filter = ExplorerFilter.Trim();
+        _textResult = filter.Length == 0 || Workspace is not { } ws ? TextSearchResult.None : TextSearch.Find(ws.Files, filter);
         foreach (var (header, items) in _sections)
         {
             if (filter.Length == 0)
@@ -229,7 +236,40 @@ public sealed partial class MainViewModel
             foreach (var i in shown) Explorer.Add(i);
         }
 
-        if (filter.Length > 0 && Explorer.Count == 0) Explorer.Add(new ExplorerItem("#empty", ExplorerKind.Empty, $"No files match “{filter}”", ""));
+        if (filter.Length > 0) ShowTextMatches(_textResult);
+        if (filter.Length > 0 && Explorer.Count == 0) Explorer.Add(new ExplorerItem("#empty", ExplorerKind.Empty, $"Nothing matches “{filter}”", ""));
+    }
+
+    /// <summary>The "Text in files" section: each file with matching lines, then its lines with their numbers.</summary>
+    private void ShowTextMatches(TextSearchResult result)
+    {
+        if (result.IsEmpty) return;
+        Explorer.Add(new ExplorerItem("#h-text", ExplorerKind.TextHeader, "Text in files", Glyphs.Search, detail: result.Summary));
+        foreach (var group in result.Matches.GroupBy(m => m.File))
+        {
+            var file = group.Key;
+            Explorer.Add(new ExplorerItem("#t-" + file.Path, ExplorerKind.TextFile, file.Path, DocumentViewModel.GlyphFor(file.Kind), file: file) { Tooltip = file.Path });
+            foreach (var m in group)
+            {
+                Explorer.Add(new ExplorerItem($"#t-{file.Path}:{m.Line}", ExplorerKind.TextLine, m.Text, "", file: file)
+                {
+                    Line = m.Line,
+                    Tooltip = $"{file.Path}, line {m.Line}\n{m.Text}",
+                });
+            }
+        }
+
+        if (result.IsTruncated) Explorer.Add(new ExplorerItem("#t-more", ExplorerKind.Note, $"Showing the first {result.Matches.Count} lines", ""));
+    }
+
+    /// <summary>After an edit, lists the matching lines again if they changed, so unsaved text is found too.</summary>
+    private void RefreshTextMatches()
+    {
+        if (!HasExplorerFilter || Workspace is not { } ws) return;
+        var result = TextSearch.Find(ws.Files, ExplorerFilter);
+        if (result.LineCount == _textResult.LineCount && result.FileCount == _textResult.FileCount
+            && result.Matches.Select(m => (m.File, m.Line, m.Text)).SequenceEqual(_textResult.Matches.Select(m => (m.File, m.Line, m.Text)))) return;
+        ShowSections();
     }
 
     private static bool Matches(ExplorerItem item, string filter) =>
