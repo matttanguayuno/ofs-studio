@@ -67,25 +67,13 @@ public sealed partial class DocumentView : UserControl
     public DocumentView()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) =>
-        {
-            Bindings.Update();
-            if (_subscribed is not null)
-            {
-                _subscribed.RevealLineRequested -= OnRevealLine;
-                _subscribed.PropertyChanged -= OnViewModelChanged;
-            }
-            _subscribed = ViewModel;
-            if (_subscribed is not null)
-            {
-                _subscribed.RevealLineRequested += OnRevealLine;
-                _subscribed.PropertyChanged += OnViewModelChanged;
-            }
-        };
+        DataContextChanged += (_, _) => SubscribeToViewModel(ViewModel);
+        Loaded += (_, _) => SubscribeToViewModel(ViewModel);
         Editor.TextChanged += (_, _) =>
         {
             _lineCount = CountLines(Editor.Text ?? "");
             RenderGutter();
+            if (_pendingLine > 0) DispatcherQueue.TryEnqueue(() => Reveal(_pendingLine));
         };
         Editor.LayoutUpdated += (_, _) => AttachEditorParts();
         GutterHost.SizeChanged += (_, e) =>
@@ -101,6 +89,26 @@ public sealed partial class DocumentView : UserControl
 
     public DocumentViewModel? ViewModel => DataContext as DocumentViewModel;
 
+    /// <summary>Wires view-model property changes after a data-context change or an explicit host connection.</summary>
+    public void Connect(DocumentViewModel viewModel) => SubscribeToViewModel(viewModel);
+
+    /// <summary>Reveals a 1-based line requested by the host's document model.</summary>
+    public void RevealLine(int line) => OnRevealLine(line);
+
+    private void SubscribeToViewModel(DocumentViewModel? viewModel)
+    {
+        if (_subscribed == viewModel) return;
+        if (_subscribed is not null)
+        {
+            _subscribed.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _subscribed = viewModel;
+        if (_subscribed is null) return;
+        Bindings.Update();
+        _subscribed.PropertyChanged += OnViewModelChanged;
+    }
+
     /// <summary>Finds the editor's scroll viewer and text element once its template is realized.</summary>
     private void AttachEditorParts()
     {
@@ -115,6 +123,13 @@ public sealed partial class DocumentView : UserControl
             _editorText = tb;
             tb.SizeChanged += (_, _) => MeasurePitch();
             MeasurePitch();
+        }
+
+        // WebAssembly realizes the TextBox's scroll viewer after the navigation that requested a line reveal.
+        // Keep trying through layout until it has a viewport, rather than selecting the line without scrolling to it.
+        if (_pendingLine > 0 && _editorScroll is { ViewportHeight: > 0 })
+        {
+            DispatcherQueue.TryEnqueue(() => Reveal(_pendingLine));
         }
     }
 
@@ -187,8 +202,10 @@ public sealed partial class DocumentView : UserControl
 
     private void Reveal(int line)
     {
-        _pendingLine = 0;
         var text = Editor.Text ?? "";
+        // A search result changes the view before the TextBox binding receives the newly opened file.
+        // Waiting here prevents the old (or empty) document from turning the requested line into line 1.
+        if (!string.Equals(text, ViewModel?.Text, StringComparison.Ordinal)) return;
         var start = 0;
         for (var current = 1; current < line && start < text.Length; current++)
         {
@@ -202,11 +219,10 @@ public sealed partial class DocumentView : UserControl
         Editor.Focus(FocusState.Programmatic);
         Editor.Select(start, Math.Max(0, end - start));
 
-        if (_editorScroll is not null)
-        {
-            var target = Math.Max(0, (line - 1) * _pitch - _editorScroll.ViewportHeight / 3);
-            _editorScroll.ChangeView(null, target, null, true);
-        }
+        if (_editorScroll is not { ViewportHeight: > 0 } scroll) return;
+        var target = Math.Max(0, (line - 1) * _pitch - scroll.ViewportHeight / 3);
+        scroll.ChangeView(null, target, null, true);
+        _pendingLine = 0;
     }
 
     private static IEnumerable<T> FindChildren<T>(DependencyObject root) where T : DependencyObject

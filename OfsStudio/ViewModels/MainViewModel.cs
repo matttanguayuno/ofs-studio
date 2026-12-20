@@ -351,6 +351,9 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             case ExplorerKind.File when item.File is not null:
                 OpenFile(item.File.Path);
                 break;
+            case ExplorerKind.TextMatch when item.File is not null:
+                OpenFile(item.File.Path, item.Line);
+                break;
             case ExplorerKind.Header:
                 ToggleSection(item);
                 break;
@@ -392,7 +395,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             View = StudioView.Document;
             SelectExplorer(file.Path);
         });
-        if (line > 0) Document.RevealLine(line);
+        if (line > 0) _dispatcher.TryEnqueue(() => Document.RevealLine(line));
     }
 
     [RelayCommand]
@@ -462,6 +465,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
     private void OnDocumentEdited(FactoryFile file)
     {
         UpdateDirty();
+        if (HasExplorerFilter) ShowSections();
         _reanalyzeTimer.Stop();
         _reanalyzeTimer.Start();
     }
@@ -517,6 +521,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         Overview.Refresh();
         Blueprint.Refresh();
         Document.Reload(Analysis);
+        if (HasExplorerFilter) ShowSections();
         OnPropertyChanged(nameof(IsInspectorVisible));
     }
 
