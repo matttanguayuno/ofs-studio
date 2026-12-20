@@ -20,7 +20,7 @@ public sealed partial class MainViewModel
     /// <summary>The lines of the open sections, as shown.</summary>
     public ObservableCollection<ExplorerItem> Explorer { get; } = [];
 
-    /// <summary>Text typed in the filter box: shows only the files whose name or path contains it.</summary>
+    /// <summary>Text typed in the search box: shows matching names and, from two characters, matching file lines.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasExplorerFilter))]
     private string _explorerFilter = "";
@@ -40,6 +40,10 @@ public sealed partial class MainViewModel
         _expanded.Clear();
         ExplorerFilter = "";
     }
+
+    private static string LinesText(int count) => count == 1 ? "1 line" : $"{count} lines";
+
+    private static string FilesText(int count) => count == 1 ? "1 file" : $"{count} files";
 
     private void ClearExplorer()
     {
@@ -184,7 +188,7 @@ public sealed partial class MainViewModel
         foreach (var f in files) items.Add(Entry(f, section, label?.Invoke(f) ?? f.Name ?? f.FileName));
     }
 
-    /// <summary>Lays out the open sections, or, while filtering, every file that matches.</summary>
+    /// <summary>Lays out the open sections, or, while filtering, every file whose name/path matches and matching local file lines.</summary>
     private void ShowSections()
     {
         Explorer.Clear();
@@ -229,7 +233,34 @@ public sealed partial class MainViewModel
             foreach (var i in shown) Explorer.Add(i);
         }
 
-        if (filter.Length > 0 && Explorer.Count == 0) Explorer.Add(new ExplorerItem("#empty", ExplorerKind.Empty, $"No files match “{filter}”", ""));
+        if (filter.Length >= 2 && Workspace is { } workspace)
+        {
+            var results = FactoryTextSearch.Find(workspace.Files, filter);
+            if (results.LineCount > 0)
+            {
+                Explorer.Add(new ExplorerItem("#h-text-search", ExplorerKind.Header, "Text in files", Glyphs.Document,
+                    detail: $"{LinesText(results.LineCount)} in {FilesText(results.FileCount)}") { IsExpanded = true, Section = "Text in files" });
+                foreach (var group in results.Matches.GroupBy(match => match.File))
+                {
+                    Explorer.Add(Caption("Text in files", group.Key.Path));
+                    foreach (var match in group)
+                    {
+                        Explorer.Add(new ExplorerItem(
+                            $"#m-{match.File.Path}-{match.Line}",
+                            ExplorerKind.TextMatch,
+                            match.Text,
+                            "",
+                            1,
+                            match.File,
+                            line: match.Line));
+                    }
+                }
+
+                if (results.IsTruncated) Explorer.Add(new ExplorerItem("#text-search-limit", ExplorerKind.SearchLimit, "Showing the first 100 lines", ""));
+            }
+        }
+
+        if (filter.Length > 0 && Explorer.Count == 0) Explorer.Add(new ExplorerItem("#empty", ExplorerKind.Empty, $"Nothing matches “{filter}”", ""));
     }
 
     private static bool Matches(ExplorerItem item, string filter) =>

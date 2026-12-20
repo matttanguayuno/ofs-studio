@@ -131,7 +131,7 @@ public sealed partial class MainPage : Page
     // Picking a page or a file closes the drawer; opening or closing a section keeps it.
     private void OnMenuItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is ExplorerItem { IsPage: false, IsEntry: false } || !_menuOpen) return;
+        if (e.ClickedItem is ExplorerItem { IsPage: false, IsEntry: false, IsTextMatch: false } || !_menuOpen) return;
         SetMenuOpen(false);
 
         // The item's tooltip can open just after the drawer closes under the finger or pointer, and would then stay

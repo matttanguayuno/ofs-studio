@@ -17,6 +17,12 @@ public enum ExplorerKind
 
     File,
 
+    /// <summary>A matching line of a factory file shown below a text-search result group.</summary>
+    TextMatch,
+
+    /// <summary>Shown after the first 100 text-search result lines.</summary>
+    SearchLimit,
+
     /// <summary>Shown when the filter matches nothing.</summary>
     Empty,
 }
@@ -25,7 +31,7 @@ public enum ExplorerKind
 [Microsoft.UI.Xaml.Data.Bindable]
 public sealed partial class ExplorerItem : ObservableObject
 {
-    public ExplorerItem(string id, ExplorerKind kind, string label, string glyph, int indent = 0, FactoryFile? file = null, string? detail = null)
+    public ExplorerItem(string id, ExplorerKind kind, string label, string glyph, int indent = 0, FactoryFile? file = null, string? detail = null, int line = 0)
     {
         Id = id;
         Kind = kind;
@@ -34,6 +40,7 @@ public sealed partial class ExplorerItem : ObservableObject
         Indent = indent;
         File = file;
         Detail = detail;
+        Line = line;
     }
 
     public string Id { get; }
@@ -47,6 +54,9 @@ public sealed partial class ExplorerItem : ObservableObject
     public int Indent { get; }
 
     public FactoryFile? File { get; }
+
+    /// <summary>The 1-based location opened when this is a text search result.</summary>
+    public int Line { get; }
 
     /// <summary>On a section: how many items it holds. On a page: a count to show (the number of changes).</summary>
     public string? Detail { get; }
@@ -75,6 +85,10 @@ public sealed partial class ExplorerItem : ObservableObject
     public bool IsEmpty => Kind == ExplorerKind.Empty;
 
     public bool IsEntry => Kind == ExplorerKind.File;
+
+    public bool IsTextMatch => Kind == ExplorerKind.TextMatch;
+
+    public bool IsSearchLimit => Kind == ExplorerKind.SearchLimit;
 
     public Thickness IndentMargin => new(Indent * 16, 0, 0, 0);
 

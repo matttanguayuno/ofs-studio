@@ -60,6 +60,20 @@
         <!-- Nothing matches the filter -->
         <TextBlock Margin="24,12,16,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" TextWrapping="Wrap" Visibility="{x:Bind IsEmpty}" />
 
+        <!-- Text search matches: a file name followed by its matching, clickable lines. -->
+        <Border Margin="8,1,8,1" Padding="29,5,10,5" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="6" Visibility="{x:Bind IsTextMatch}">
+          <Grid Margin="{x:Bind IndentMargin}" ColumnSpacing="9">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource CodeTextStyle}" Text="{x:Bind Line}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </Border>
+
+        <TextBlock Margin="24,8,16,0" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind Label}" Visibility="{x:Bind IsSearchLimit}" />
+
         <!-- File -->
         <Border Margin="8,1,8,1" Padding="29,5,10,5"
                 Background="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectionBackgroundConverter}}"
@@ -315,9 +329,9 @@
         <StackPanel Grid.Row="1" Padding="16,2,16,6" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0" Spacing="10">
           <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelLarge}" Text="What's inside" />
           <Grid>
-            <TextBox Padding="30,6,30,6" PlaceholderText="Filter by name" Style="{StaticResource CompactTextBoxStyle}"
+            <TextBox Padding="30,6,30,6" PlaceholderText="Search files" Style="{StaticResource CompactTextBoxStyle}"
                      Text="{x:Bind ViewModel.ExplorerFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Filter the factory's files by name" />
+                     AutomationProperties.Name="Search the factory's files by name or text" />
             <FontIcon Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE721;" IsHitTestVisible="False" />
             <Button Margin="0,0,2,0" Padding="6" HorizontalAlignment="Right" VerticalAlignment="Center" MinHeight="0" Command="{x:Bind ViewModel.ClearExplorerFilterCommand}" Style="{StaticResource ToolIconButtonStyle}"
                     Visibility="{x:Bind ViewModel.HasExplorerFilter, Mode=OneWay}" AutomationProperties.Name="Clear the filter" ToolTipService.ToolTip="Clear">
