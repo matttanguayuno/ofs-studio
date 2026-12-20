@@ -162,7 +162,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
 
     // ---- loading ----------------------------------------------------------------------------------------------
 
-    /// <summary>Handles OFS_STUDIO_OPEN (a folder, sample:&lt;id&gt; or parts) / OFS_STUDIO_VIEW / OFS_STUDIO_SELECT and a folder passed on the command line.</summary>
+    /// <summary>Handles OFS_STUDIO_OPEN (a folder, sample:&lt;id&gt;, parts or a GitHub link) / OFS_STUDIO_VIEW / OFS_STUDIO_SELECT and a folder passed on the command line.</summary>
     public void ApplyStartupOptions()
     {
         var open = Environment.GetEnvironmentVariable("OFS_STUDIO_OPEN");
@@ -171,6 +171,12 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         if (open is null && args.Count > 0 && Directory.Exists(args[0])) open = args[0];
 #endif
         if (string.IsNullOrEmpty(open)) return;
+        if (open.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = OpenLinkAsync(open, Environment.GetEnvironmentVariable("OFS_STUDIO_FACTORY"));
+            return;
+        }
+
         if (open == "parts")
         {
             ShowParts();

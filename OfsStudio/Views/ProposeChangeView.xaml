@@ -1,0 +1,86 @@
+<UserControl x:Class="OfsStudio.Views.ProposeChangeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OfsStudio.ViewModels">
+  <Grid MaxWidth="480">
+    <!-- Before: what goes, where, and the token -->
+    <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsEditing, Mode=OneWay}">
+      <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" TextWrapping="Wrap">
+        <Run Text="Sends your edits to GitHub as a pull request on" />
+        <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Where}" /><Run Text=". Nothing changes until someone merges it." />
+      </TextBlock>
+
+      <!-- At the top, so it shows without scrolling on a short window. -->
+      <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind ViewModel.HasProgress, Mode=OneWay}">
+        <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+        <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.Progress, Mode=OneWay}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBlock Foreground="{ThemeResource ErrorBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.Error, Mode=OneWay}" TextWrapping="Wrap"
+                 Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+
+      <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Your edits" />
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Changes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChangeRow">
+              <Grid Padding="0,2,0,2" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="18" Height="18" VerticalAlignment="Top" Background="{x:Bind SignTint}" CornerRadius="5" UseLayoutRounding="False">
+                  <Grid>
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="Bold" Foreground="{x:Bind SignBrush}" Margin="0,-1,0,0" Text="{x:Bind Sign}" />
+                    <Ellipse Width="6" Height="6" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{x:Bind SignBrush}" Visibility="{x:Bind IsDot}" />
+                  </Grid>
+                </Border>
+                <TextBlock Grid.Column="1" Style="{StaticResource BodyMedium}" Text="{x:Bind Title}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.MoreChanges}" Visibility="{x:Bind ViewModel.HasMoreChanges}" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.FilesText}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.CanAddToPull}">
+        <RadioButton Content="{x:Bind ViewModel.AddToPullLabel}" GroupName="Where" IsChecked="{x:Bind ViewModel.AddToPull, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+        <RadioButton Content="{x:Bind ViewModel.NewPullLabel}" GroupName="Where" IsChecked="{x:Bind ViewModel.IsNewPull, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+      </StackPanel>
+
+      <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Title" />
+        <TextBox x:Name="TitleBox" Style="{StaticResource CompactTextBoxStyle}" Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" AutomationProperties.Name="Title of the pull request" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="Why (optional)" />
+        <TextBox MinHeight="52" AcceptsReturn="True" PlaceholderText="A sentence for whoever reviews it. The list of edits is added for you."
+                 Style="{StaticResource CompactTextBoxStyle}" Text="{x:Bind ViewModel.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
+                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" AutomationProperties.Name="Why, optional" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource FieldLabelTextStyle}" Text="GitHub token" />
+        <PasswordBox x:Name="TokenBox" PlaceholderText="github_pat_…" Style="{StaticResource CompactPasswordBoxStyle}" Password="{x:Bind ViewModel.Token, Mode=TwoWay}"
+                     IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" AutomationProperties.Name="GitHub token" />
+        <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" TextWrapping="Wrap">
+          <Run Text="With Contents and Pull requests set to &#x201C;Read and write&#x201D;. Kept only while this page is open." />
+          <Hyperlink NavigateUri="https://github.com/settings/personal-access-tokens/new">Make a token</Hyperlink>
+        </TextBlock>
+      </StackPanel>
+
+    </StackPanel>
+
+    <!-- After: where the pull request is -->
+    <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsDone, Mode=OneWay}">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Border Width="28" Height="28" Background="{ThemeResource DiffAddedTintBrush}" CornerRadius="14">
+          <FontIcon FontSize="14" Foreground="{ThemeResource DiffAddedBrush}" Glyph="&#xE73E;" />
+        </Border>
+        <TextBlock VerticalAlignment="Center" Style="{StaticResource TitleMedium}" Text="{x:Bind ViewModel.DoneText, Mode=OneWay}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodyMedium}" Text="{x:Bind ViewModel.DoneDetail, Mode=OneWay}" TextWrapping="Wrap" />
+      <HyperlinkButton Padding="0" Content="{x:Bind ViewModel.PullLinkText, Mode=OneWay}" NavigateUri="{x:Bind ViewModel.PullUrl, Mode=OneWay}" />
+    </StackPanel>
+  </Grid>
+</UserControl>

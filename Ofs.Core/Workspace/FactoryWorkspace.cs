@@ -48,6 +48,18 @@ public sealed class FactoryWorkspace
 
     public bool Remove(string path) => _files.Remove(Normalize(path));
 
+    /// <summary>The factory as it was last loaded or saved: edits left out, new files too. Borrowed parts are shared.</summary>
+    public FactoryWorkspace SavedCopy()
+    {
+        var copy = new FactoryWorkspace(DisplayName, RootPath) { Shared = Shared };
+        foreach (var f in _files.Values)
+        {
+            if (f.SavedText is { } text) copy.Add(f.Path, text);
+        }
+
+        return copy;
+    }
+
     public IEnumerable<FactoryFile> OfKind(FileKind kind) => _files.Values.Where(f => f.Kind == kind);
 
     private static string Normalize(string path) => path.Replace('\\', '/').TrimStart('/');
