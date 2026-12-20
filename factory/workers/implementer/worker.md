@@ -1,6 +1,8 @@
 ---
 description: Makes UI changes to an Uno Platform app, using Uno's documentation and the running app to check its work.
 workerRole: IMPLEMENT
+# Claude Opus 5.5 instead of Warp's automatic pick, to compare with the GPT-5.6 Terra run on issue #4.
+model: claude-5-5-opus-high
 runner: linux
 mcpServers:
   uno:
