@@ -74,10 +74,10 @@
             </StackPanel>
           </Button>
           <Rectangle Width="1" Height="20" Margin="6,0,6,0" Fill="{ThemeResource OutlineVariantBrush}" />
-          <Button Click="OnZoomOut" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom out" ToolTipService.ToolTip="Zoom out">
+          <Button Click="OnZoomOut" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom out" ToolTipService.ToolTip="Zoom out (or Ctrl + scroll)">
             <FontIcon FontSize="13" Glyph="&#xE71F;" />
           </Button>
-          <Button Click="OnZoomIn" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom in" ToolTipService.ToolTip="Zoom in">
+          <Button Click="OnZoomIn" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom in" ToolTipService.ToolTip="Zoom in (or Ctrl + scroll)">
             <FontIcon FontSize="13" Glyph="&#xE8A3;" />
           </Button>
           <Button Click="OnFit" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Fit to view" ToolTipService.ToolTip="Fit to view">

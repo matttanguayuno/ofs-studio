@@ -323,11 +323,16 @@ public sealed partial class BlueprintCanvas
     // ---- worker menu on a stage ---------------------------------------------------------------------------------
 
     /// <summary>True when the tap landed on the worker line of a stage (named WorkerRow in Styles/Blueprint.xaml).</summary>
-    private static FrameworkElement? WorkerRowAt(object? source, DependencyObject stop)
+    private static FrameworkElement? WorkerRowAt(object? source, DependencyObject stop) => NamedAt(source, stop, "WorkerRow");
+
+    /// <summary>True when a click landed on a card's Open button, which handles it on its own.</summary>
+    private static bool IsOpenButton(object? source, DependencyObject stop) => NamedAt(source, stop, "OpenButton") is not null;
+
+    private static FrameworkElement? NamedAt(object? source, DependencyObject stop, string name)
     {
         for (var d = source as DependencyObject; d is not null && d != stop; d = VisualTreeHelper.GetParent(d))
         {
-            if (d is FrameworkElement { Name: "WorkerRow" } row) return row;
+            if (d is FrameworkElement fe && fe.Name == name) return fe;
         }
 
         return null;

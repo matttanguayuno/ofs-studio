@@ -35,7 +35,7 @@ The [Contoso field example](https://github.com/matttanguayuno/factory-components
 
 **Compare with another branch.** **Compare** in the top bar shows what the open version changes compared with a branch you pick, including edits you have not saved. Like GitHub, a branch is compared with the point where it started, so later changes on the other branch do not show up as undone. A pull request opens on its changes. Borrowed parts are read for both versions, so a borrowed flow only shows what really changed. A comparison always opens on the blueprint, and you get:
 
-- the blueprint with every change marked: new stages and paths in green, removed ones in red (faded, dashed), changed ones in amber. Click a stage to see each field before and after; double-click a sub-workflow to see what changed inside it;
+- the blueprint with every change marked: new stages and paths in green, removed ones in red (faded, dashed), changed ones in amber. Click a stage to see each field before and after; press **Open** on a sub-workflow to see what changed inside it;
 - automations drawn on the blueprint are marked the same way: new, removed or changed. Click one to see what changed and follow **See it** to its file;
 - stages that are the same but use something that changed are marked in violet ("uses a change"): their worker, the worker's own skills, its runner or the stage's prompt file. Hover the tag to see what changed, or click the stage and follow **See it** to the file. Shared skills, which every worker uses, are counted once at the top rather than on every stage;
 - a list of changes, grouped as Blueprint, Workers, Automations, Runners, Scorers, Webhooks, Skills, Benchmarks, Imports, Settings and Other files;
@@ -62,7 +62,9 @@ The [Contoso field example](https://github.com/matttanguayuno/factory-components
 - automations are drawn as tags above what they start, joined to it by a dotted line: above **Start** when they hand the work to the foreman, or above a stage when they start the work there (`stage:` in the automation). Hover a tag to see what triggers it; click it to see its triggers and instructions in the side panel; double-click it to open its file. An automation that is turned off is drawn faded. Automations that hand work straight to another worker (`worker:`) skip the blueprint, so they show on the Overview's map instead;
 - disconnected stages, such as ones entered only by an automation, are still drawn.
 
-Double-click a stage that holds a sub-workflow to open it. Breadcrumbs, or Back, take you up again.
+A stage that holds a sub-workflow has an **Open** button: press it (or double-click the stage) to see the stages inside. Breadcrumbs, or Back, take you up again.
+
+To zoom, use the + and − buttons, or hold Ctrl and scroll: the diagram zooms around the pointer. In the browser this zooms only the diagram, not the whole page. Drag the background to move around.
 
 A blueprint that `extends` one borrowed from GitHub is drawn from the borrowed file (see **Borrowed parts** above). One that extends a part OFS Studio can't read, such as Warp's built-in `warp/core@^1`, cannot be drawn: the Blueprint page says so and lists what the factory sets on it.
 

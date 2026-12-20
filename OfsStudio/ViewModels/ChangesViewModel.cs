@@ -459,7 +459,7 @@ public sealed partial class ChangesViewModel(IStudioHost host) : ObservableObjec
                 default:
                     var n = change.Fields.Count;
                     DetailText = (n == 0 ? "" : n == 1 ? "1 change" : $"{n} changes")
-                        + (change.InsideCount > 0 ? $"{(n == 0 ? "" : ", and ")}{change.InsideCount} inside: double-click it to see them" : "")
+                        + (change.InsideCount > 0 ? $"{(n == 0 ? "" : ", and ")}{change.InsideCount} inside: press Open on it to see them" : "")
                         + ".";
                     foreach (var f in change.Fields)
                     {

@@ -237,9 +237,9 @@ public sealed partial class StageInspectorViewModel : ObservableObject
             {
                 InspectorMode.Scope => $"Led by {scope!.Worker ?? "?"}. Stages given to another worker run as separate child runs; stages given to {scope.Worker ?? "the lead worker"} run inline in its own session.",
                 InspectorMode.Start => "Transitions are evaluated in order; the first matching condition wins.",
-                InspectorMode.Stage when st!.Kind == StageKind.Scope => $"Contains its own stages, led by {st.Nested?.Worker ?? "?"}. Double-click it on the canvas to open them.",
+                InspectorMode.Stage when st!.Kind == StageKind.Scope => $"Contains its own stages, led by {st.Nested?.Worker ?? "?"}. Press Open to see them.",
                 InspectorMode.Stage when st!.Kind == StageKind.Imported && st.Nested is not null =>
-                    $"Runs the stages of {st.Extends}, led by {st.Nested.Worker ?? "?"}. Double-click it on the canvas to see them.",
+                    $"Runs the stages of {st.Extends}, led by {st.Nested.Worker ?? "?"}. Press Open to see them.",
                 InspectorMode.Stage when st!.Kind == StageKind.Imported => "Imported from a shared component; its stages are resolved at run time.",
                 InspectorMode.Stage when st!.RunsInline => $"Runs inline in the {scope!.Worker} session.",
                 InspectorMode.Stage => $"Dispatched by {scope!.Worker ?? "the lead worker"} as a child run of {st!.Worker ?? "?"}.",

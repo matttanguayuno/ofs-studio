@@ -13,7 +13,7 @@ namespace OfsStudio.Controls;
 
 /// <summary>
 /// Draws one Blueprint scope from a precomputed <see cref="GraphLayout"/>: stage cards (DataTemplates from
-/// Styles/Blueprint.xaml), orthogonal edges with rounded corners, condition labels, zoom and drag-to-pan.
+/// Styles/Blueprint.xaml), orthogonal edges with rounded corners, condition labels, zoom (buttons or Ctrl+wheel) and drag-to-pan.
 /// </summary>
 public sealed partial class BlueprintCanvas : UserControl
 {
@@ -40,6 +40,11 @@ public sealed partial class BlueprintCanvas : UserControl
     private bool _autoFitted;
     private double _fittedWidth;
 
+    // Where the last Ctrl+wheel zoom asked the view to go, until the ScrollViewer gets there: wheel events can come
+    // faster than it moves, and each step has to start from the previous one.
+    private (double H, double V, double Z)? _pendingView;
+    private PointerRoutedEventArgs? _lastWheel;
+
     public BlueprintCanvas()
     {
         _surface = new Canvas();
@@ -59,6 +64,21 @@ public sealed partial class BlueprintCanvas : UserControl
         _surface.PointerMoved += OnSurfacePointerMoved;
         _surface.PointerReleased += OnSurfacePointerReleased;
         _surface.PointerCaptureLost += (_, _) => _panStart = null;
+
+        // Ctrl+wheel zooms around the pointer (browsers also report a trackpad pinch this way). Heard on the surface,
+        // before the ScrollViewer could scroll with it, and on the control itself for the empty space around a small
+        // diagram.
+        _surface.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnWheel), true);
+        AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnWheel), true);
+        _scroll.ViewChanged += (_, e) =>
+        {
+            if (!e.IsIntermediate) _pendingView = null;
+        };
+
+        // In the browser, Ctrl+wheel zooms the whole page: hand it to the diagram while the pointer is over it.
+        PointerEntered += (_, _) => AllowBrowserZoom(false);
+        PointerExited += (_, _) => AllowBrowserZoom(true);
+        Unloaded += (_, _) => AllowBrowserZoom(true);
         SizeChanged += (_, e) =>
         {
             // Keep the dotted surface at least as large as the viewport.
@@ -105,10 +125,43 @@ public sealed partial class BlueprintCanvas : UserControl
 
     public void ResetZoom() => ZoomTo(1);
 
+    private void OnWheel(object sender, PointerRoutedEventArgs e)
+    {
+        // The same event reaches both handlers.
+        if (ReferenceEquals(e, _lastWheel)) return;
+        _lastWheel = e;
+        if ((e.KeyModifiers & Windows.System.VirtualKeyModifiers.Control) == 0 || _graph is null) return;
+        e.Handled = true;
+        var point = e.GetCurrentPoint(_scroll);
+        var delta = Math.Clamp(point.Properties.MouseWheelDelta, -360, 360);
+        if (delta == 0) return;
+
+        // One notch of a mouse wheel (120) is the same step as the zoom buttons; a trackpad sends many small ones.
+        var (h, v, z) = _pendingView ?? (_scroll.HorizontalOffset, _scroll.VerticalOffset, _scroll.ZoomFactor);
+        var factor = Math.Clamp(z * Math.Pow(1.2, delta / 120.0), _scroll.MinZoomFactor, _scroll.MaxZoomFactor);
+        if (Math.Abs(factor - z) < 0.0001) return;
+
+        // Keep the point under the pointer where it is.
+        _autoFitted = false;
+        var at = point.Position;
+        var nh = Math.Clamp((h + at.X) / z * factor - at.X, 0, Math.Max(0, _surface.Width * factor - _scroll.ViewportWidth));
+        var nv = Math.Clamp((v + at.Y) / z * factor - at.Y, 0, Math.Max(0, _surface.Height * factor - _scroll.ViewportHeight));
+        _pendingView = (nh, nv, factor);
+        _scroll.ChangeView(nh, nv, (float)factor, true);
+    }
+
+    private static void AllowBrowserZoom(bool allow)
+    {
+#if __WASM__
+        Uno.UI.Runtime.BrowserInputHelper.IsBrowserZoomEnabled = allow;
+#endif
+    }
+
     private void ZoomTo(double factor)
     {
         factor = Math.Clamp(factor, _scroll.MinZoomFactor, _scroll.MaxZoomFactor);
         _autoFitted = false;
+        _pendingView = null;
         var cx = (_scroll.HorizontalOffset + _scroll.ViewportWidth / 2) / _scroll.ZoomFactor;
         var cy = (_scroll.VerticalOffset + _scroll.ViewportHeight / 2) / _scroll.ZoomFactor;
         _scroll.ChangeView(cx * factor - _scroll.ViewportWidth / 2, cy * factor - _scroll.ViewportHeight / 2, (float)factor, true);
@@ -140,6 +193,7 @@ public sealed partial class BlueprintCanvas : UserControl
         var centerX = start is null ? _surface.Width / 2 : start.CenterX + _ox;
         var x = Math.Clamp(centerX * factor - ActualWidth / 2, 0, Math.Max(0, _surface.Width * factor - ActualWidth));
         var y = Math.Max(0, (_oy - OffsetY) * factor - Math.Max(0, (ActualHeight - h * factor) / 2));
+        _pendingView = null;
         _scroll.ChangeView(x, y, (float)factor, true);
         _autoFitted = true;
         _fittedWidth = ActualWidth;
@@ -175,6 +229,7 @@ public sealed partial class BlueprintCanvas : UserControl
         _surface.Width = width;
         _surface.Height = height;
         _surface.Background = WorkerPalette.Resource("CanvasBackgroundBrush");
+        _scroll.Background = _surface.Background; // around the surface when zoomed far out
         _surface.Children.Add(Dots(width, height));
 
         var ox = _ox;
@@ -218,6 +273,7 @@ public sealed partial class BlueprintCanvas : UserControl
             view.Tapped += (_, args) =>
             {
                 args.Handled = true;
+                if (IsOpenButton(args.OriginalSource, view)) return;
                 SetSelected(id);
                 Focus(FocusState.Pointer);
                 if (!IsReadOnly && vm.Stage is not null && WorkerRowAt(args.OriginalSource, view) is { } row) ShowWorkerMenu(id, row);
@@ -225,6 +281,7 @@ public sealed partial class BlueprintCanvas : UserControl
             view.DoubleTapped += (_, args) =>
             {
                 args.Handled = true;
+                if (IsOpenButton(args.OriginalSource, view)) return;
                 if (!IsReadOnly && WorkerRowAt(args.OriginalSource, view) is not null) return;
                 if (vm.IsEntry)
                 {

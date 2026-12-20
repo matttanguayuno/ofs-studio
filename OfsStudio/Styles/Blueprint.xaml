@@ -63,6 +63,17 @@
     </Grid>
   </DataTemplate>
 
+  <!-- "Open" on a stage that has stages inside: an outlined button, so it doesn't read as one more tag. -->
+  <Style x:Key="NodeOpenButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
+    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource PrimaryBrush}" />
+    <Setter Property="Padding" Value="9,0,7,0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
   <DataTemplate x:Key="StageNodeTemplate">
     <Grid>
       <!-- Selection ring sits outside the card. -->
@@ -106,17 +117,31 @@
                            TextTrimming="CharacterEllipsis"
                            Visibility="{Binding HasKey, Converter={StaticResource BoolToVisibility}}" />
               </StackPanel>
-              <Border Grid.Column="2"
-                      MinWidth="20"
-                      Height="20"
-                      Padding="6,0,6,0"
-                      VerticalAlignment="Top"
-                      Background="{ThemeResource ErrorBrush}"
-                      CornerRadius="10"
-                      UseLayoutRounding="False"
-                      Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Style="{StaticResource LabelSmall}" Text="{Binding ErrorText}" UseLayoutRounding="False" />
-              </Border>
+              <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal" Spacing="6">
+                <Border MinWidth="20"
+                        Height="20"
+                        Padding="6,0,6,0"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource ErrorBrush}"
+                        CornerRadius="10"
+                        UseLayoutRounding="False"
+                        Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource OnErrorBrush}" Margin="0,1,0,0" Style="{StaticResource LabelSmall}" Text="{Binding ErrorText}" UseLayoutRounding="False" />
+                </Border>
+                <!-- Named so the canvas leaves clicks on it to the button (no selecting, no renaming). -->
+                <Button x:Name="OpenButton"
+                        Command="{Binding OpenScopeCommand}"
+                        CommandParameter="{Binding StageName}"
+                        Style="{StaticResource NodeOpenButtonStyle}"
+                        AutomationProperties.Name="{Binding OpenAutomationName}"
+                        ToolTipService.ToolTip="{Binding OpenTooltip}"
+                        Visibility="{Binding CanOpen, Converter={StaticResource BoolToVisibility}}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Open" />
+                    <FontIcon VerticalAlignment="Center" FontSize="10" Glyph="&#xE76C;" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
             </Grid>
             <!-- Named so the canvas can open the worker menu when this line is clicked. -->
             <StackPanel x:Name="WorkerRow" Grid.Row="1" Background="Transparent" Orientation="Horizontal" Spacing="6" Visibility="{Binding HasWorker, Converter={StaticResource BoolToVisibility}}"

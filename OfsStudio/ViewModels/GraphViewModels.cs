@@ -144,6 +144,16 @@ public sealed partial class StageNodeViewModel : ObservableObject
 
     public ICommand? OpenScopeCommand { get; init; }
 
+    /// <summary>Shows the Open button on the card: the stage has stages inside and they can be opened.</summary>
+    public bool CanOpen => IsScope && OpenScopeCommand is not null;
+
+    /// <summary>The parameter of <see cref="OpenScopeCommand"/>.</summary>
+    public string? StageName => Stage?.Name;
+
+    public string OpenTooltip => Stage?.Nested is { } inside ? $"See the {inside.Stages.Count} stages inside" : "";
+
+    public string OpenAutomationName => $"Open {Title}";
+
     /// <summary>Opens an automation's file (given its path), on double-click of its tag.</summary>
     public ICommand? OpenCommand { get; init; }
 

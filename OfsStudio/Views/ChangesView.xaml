@@ -184,10 +184,10 @@
               </StackPanel>
             </Button>
             <Rectangle Width="1" Height="20" Margin="6,0,6,0" Fill="{ThemeResource OutlineVariantBrush}" />
-            <Button Click="OnZoomOut" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom out" ToolTipService.ToolTip="Zoom out">
+            <Button Click="OnZoomOut" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom out" ToolTipService.ToolTip="Zoom out (or Ctrl + scroll)">
               <FontIcon FontSize="13" Glyph="&#xE71F;" />
             </Button>
-            <Button Click="OnZoomIn" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom in" ToolTipService.ToolTip="Zoom in">
+            <Button Click="OnZoomIn" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Zoom in" ToolTipService.ToolTip="Zoom in (or Ctrl + scroll)">
               <FontIcon FontSize="13" Glyph="&#xE8A3;" />
             </Button>
             <Button Click="OnFit" Style="{StaticResource ToolIconButtonStyle}" AutomationProperties.Name="Fit to view" ToolTipService.ToolTip="Fit to view">
@@ -263,7 +263,7 @@
         <!-- Hint (not on a phone) -->
         <Grid x:Name="HintHost" Grid.Row="1">
           <Border Margin="16" Padding="10,6,10,6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1" CornerRadius="8" Visibility="{x:Bind ViewModel.IsDiagram, Mode=OneWay}">
-            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="Click a stage to see what changed · double-click a sub-workflow to look inside" />
+            <TextBlock Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="Click a stage to see what changed · press Open on a sub-workflow to look inside" />
           </Border>
         </Grid>
 

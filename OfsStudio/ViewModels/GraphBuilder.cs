@@ -72,10 +72,10 @@ public static class GraphBuilder
             }
 
             if (st.Kind == StageKind.Scope && st.Nested is not null)
-                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"{st.Nested.Stages.Count} stages inside", "A sub-workflow. Double-click to see the stages inside."));
+                chips.Add(new ChipViewModel(ChipKind.Scope, Glyphs.Scope, $"{st.Nested.Stages.Count} stages inside", "A sub-workflow. Press Open, or double-click the box, to see the stages inside."));
             if (st.Kind == StageKind.Imported && st.Nested is { } borrowed)
                 chips.Add(new ChipViewModel(ChipKind.Shared, Glyphs.Import, $"Borrowed · {borrowed.Stages.Count} stages",
-                    $"These stages come from {st.Extends}.\nDouble-click to see them."));
+                    $"These stages come from {st.Extends}.\nPress Open, or double-click the box, to see them."));
             else if (st.Kind == StageKind.Imported)
                 chips.Add(new ChipViewModel(ChipKind.Shared, Glyphs.Import, $"extends {st.Extends}"));
             if (st.PromptFile is { } pf)
