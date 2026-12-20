@@ -1,0 +1,32 @@
+{
+  "background_color": "#ffffff",
+  "description": "OfsStudio",
+  "display": "standalone",
+  "name": "OfsStudio",
+  "short_name": "OfsStudio",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "package_5d2065ee76e1bde65182b4039e860945af3d864e/icon-16.png",
+      "sizes": "16x16",
+      "type": "image/png"
+    },
+    {
+      "src": "package_5d2065ee76e1bde65182b4039e860945af3d864e/icon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "package_5d2065ee76e1bde65182b4039e860945af3d864e/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "package_5d2065ee76e1bde65182b4039e860945af3d864e/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
