@@ -14,6 +14,7 @@ public sealed partial class MainPage : Page
         InitializeComponent();
         ViewModel.ConfirmDiscardAsync = ConfirmDiscardAsync;
         ViewModel.ShowGitHubDialogAsync = ShowGitHubDialogAsync;
+        ViewModel.ShowProposeDialogAsync = ShowProposeDialogAsync;
         ViewModel.SwitchBranchPicker.Picked += () => BranchFlyout.Hide();
         ViewModel.ComparePicker.Picked += () => CompareFlyout.Hide();
         // On a phone, focusing the filter would bring up the keyboard over the list.
@@ -23,6 +24,7 @@ public sealed partial class MainPage : Page
         {
             if (e.PropertyName == nameof(MainViewModel.IsStatusError)) UpdateStatusColor();
             if (e.PropertyName == nameof(MainViewModel.HasWorkspace)) SetMenuOpen(false);
+            if (e.PropertyName == nameof(MainViewModel.IsGitHub)) UpdateSaveButton();
         };
         SizeChanged += (_, e) => UpdateLayoutMode(e.NewSize.Width);
         SetUpBack();
@@ -100,7 +102,7 @@ public sealed partial class MainPage : Page
         FactorySeparator.Visibility = Shown(!compact);
         GitHubHost.Visibility = Shown(!compact);
         Badges.Visibility = Shown(!compact);
-        LearnLabel.Visibility = PartsLabel.Visibility = OpenLabel.Visibility = OpenChevron.Visibility = SaveLabel.Visibility = Shown(!compact);
+        LearnLabel.Visibility = PartsLabel.Visibility = OpenLabel.Visibility = OpenChevron.Visibility = SaveLabel.Visibility = ProposeLabel.Visibility = Shown(!compact);
         SpecText.Visibility = Shown(!compact);
         TopBar.Padding = compact ? new Thickness(10, 0, 8, 0) : new Thickness(14, 0, 14, 0);
         HomeButton.Margin = compact ? new Thickness(-4, 0, 8, 0) : new Thickness(-7, 0, 14, 0);
@@ -208,6 +210,49 @@ public sealed partial class MainPage : Page
             if (!model.OpenAtOnce) return;
             model.OpenAtOnce = false;
             Open();
+        };
+        await dialog.ShowAsync();
+    }
+
+    /// <summary>For a factory from GitHub, Propose change is the main button and Save (a copy to a folder) steps back.</summary>
+    private void UpdateSaveButton()
+    {
+        var github = ViewModel.IsGitHub;
+        if (Application.Current.Resources.TryGetValue(github ? "OutlineButtonStyle" : "AccentButtonStyle", out var style) && style is Style s) SaveButton.Style = s;
+        ToolTipService.SetToolTip(SaveButton, github ? "Save a copy to a folder (Ctrl+S)" : "Save (Ctrl+S)");
+    }
+
+    /// <summary>
+    /// The "Propose change" dialog. Its button runs <paramref name="submit"/> and keeps the dialog up (with its
+    /// progress or error) until the pull request is open, then shows where it is.
+    /// </summary>
+    private async Task ShowProposeDialogAsync(ProposeChangeViewModel model, Func<ProposeChangeViewModel, Task<bool>> submit)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Propose your change",
+            Content = new Views.ProposeChangeView(model),
+            PrimaryButtonText = PrimaryText(),
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+        string PrimaryText() => model.AddToPull ? $"Add to pull request #{model.FromPull}" : "Open pull request";
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ProposeChangeViewModel.AddToPull) && !model.IsDone) dialog.PrimaryButtonText = PrimaryText();
+        };
+        dialog.PrimaryButtonClick += async (_, e) =>
+        {
+            e.Cancel = true;
+            if (model.IsBusy || model.IsDone) return;
+            dialog.IsPrimaryButtonEnabled = false;
+            var done = await submit(model);
+            dialog.IsPrimaryButtonEnabled = true;
+            if (!done) return;
+            dialog.PrimaryButtonText = "";
+            dialog.CloseButtonText = "Done";
+            dialog.DefaultButton = ContentDialogButton.Close;
         };
         await dialog.ShowAsync();
     }
