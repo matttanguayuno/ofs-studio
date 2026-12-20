@@ -99,8 +99,16 @@ blueprint:
       to:
         - stage: change
           when: The reviewer returned 'revise' with what to change.
-        - stage: handoff
+        - stage: accessibility
           when: The reviewer approved.
+
+    accessibility:
+      displayName: Accessibility check
+      worker: reviewer
+      prompt: >-
+        Go through the changed screens with the keyboard alone and with a screen
+        reader, and list anything that can't be reached or isn't announced.
+      to: handoff
 
     handoff:
       displayName: Hand off
