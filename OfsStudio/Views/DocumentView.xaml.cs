@@ -86,6 +86,7 @@ public sealed partial class DocumentView : UserControl
         {
             _lineCount = CountLines(Editor.Text ?? "");
             RenderGutter();
+            if (_pendingLine > 0) DispatcherQueue.TryEnqueue(() => Reveal(_pendingLine));
         };
         Editor.LayoutUpdated += (_, _) => AttachEditorParts();
         GutterHost.SizeChanged += (_, e) =>
@@ -195,6 +196,9 @@ public sealed partial class DocumentView : UserControl
     private void Reveal(int line)
     {
         var text = Editor.Text ?? "";
+        // A search result changes the view before the TextBox binding receives the newly opened file.
+        // Waiting here prevents the old (or empty) document from turning the requested line into line 1.
+        if (!string.Equals(text, ViewModel?.Text, StringComparison.Ordinal)) return;
         var start = 0;
         for (var current = 1; current < line && start < text.Length; current++)
         {
