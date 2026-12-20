@@ -116,6 +116,13 @@ public sealed partial class DocumentView : UserControl
             tb.SizeChanged += (_, _) => MeasurePitch();
             MeasurePitch();
         }
+
+        // WebAssembly realizes the TextBox's scroll viewer after the navigation that requested a line reveal.
+        // Keep trying through layout until it has a viewport, rather than selecting the line without scrolling to it.
+        if (_pendingLine > 0 && _editorScroll is { ViewportHeight: > 0 })
+        {
+            DispatcherQueue.TryEnqueue(() => Reveal(_pendingLine));
+        }
     }
 
     /// <summary>The gutter follows the editor's actual line pitch, which differs slightly from a TextBlock's default.</summary>
@@ -187,7 +194,6 @@ public sealed partial class DocumentView : UserControl
 
     private void Reveal(int line)
     {
-        _pendingLine = 0;
         var text = Editor.Text ?? "";
         var start = 0;
         for (var current = 1; current < line && start < text.Length; current++)
@@ -202,11 +208,10 @@ public sealed partial class DocumentView : UserControl
         Editor.Focus(FocusState.Programmatic);
         Editor.Select(start, Math.Max(0, end - start));
 
-        if (_editorScroll is not null)
-        {
-            var target = Math.Max(0, (line - 1) * _pitch - _editorScroll.ViewportHeight / 3);
-            _editorScroll.ChangeView(null, target, null, true);
-        }
+        if (_editorScroll is not { ViewportHeight: > 0 } scroll) return;
+        var target = Math.Max(0, (line - 1) * _pitch - scroll.ViewportHeight / 3);
+        scroll.ChangeView(null, target, null, true);
+        _pendingLine = 0;
     }
 
     private static IEnumerable<T> FindChildren<T>(DependencyObject root) where T : DependencyObject
