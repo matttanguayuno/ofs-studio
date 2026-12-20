@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Starts the Uno App MCP over stdio for a worker. Only MCP traffic may go to stdout.
+# The uno-devserver wrapper adds the license and a screen. This script adds two fixes from Uno Lab:
+# - whole numbers: Warp sends 914 as 914.0, which App MCP rejects (mcp-whole-numbers.py);
+# - a log of the server's own messages, because MCP replies hide the cause of a failure.
+#   Anything about licenses, users or tokens is dropped before it is written anywhere.
+set -euo pipefail
+LOG=/tmp/uno-app-mcp.log
+exec 3<&0
+exec /usr/local/bin/uno-devserver --mcp-app --log-level Debug \
+  < <(exec python3 -I -u /usr/local/bin/mcp-whole-numbers.py <&3 2>/dev/null) \
+  2> >(grep --line-buffered -aviE 'licen[sc]|token|jwt|eyJ|-----BEGIN|UNO_STUDIO|"(ref|email)"|[A-Za-z0-9+/=_-]{120,}' | tee -a "$LOG" >&2)

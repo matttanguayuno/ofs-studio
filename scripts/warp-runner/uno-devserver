@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Runs Uno's DevServer CLI (installed by setup.sh) with the two things Warp's runner lacks:
+# the Uno license in the form Uno expects, and a screen for the desktop app.
+# Never print UNO_STUDIO_API_KEY.
+set -euo pipefail
+REAL="@REAL@"
+
+# Warp pastes secrets into JSON without escaping them, and the Uno key contains quotes, so the
+# UNO_STUDIO_API_KEY secret is stored as base64 and decoded here. A plain key still works.
+KEY=${UNO_STUDIO_API_KEY:-}
+if [ -n "$KEY" ] && [ "${KEY#-----BEGIN}" = "$KEY" ]; then
+  if ! KEY=$(printf %s "$KEY" | base64 -d 2>/dev/null) || [ "${KEY#-----BEGIN}" = "$KEY" ]; then
+    echo "uno-devserver: UNO_STUDIO_API_KEY is not a valid key or base64 of one" >&2
+    KEY=
+  fi
+  export UNO_STUDIO_API_KEY="$KEY"
+fi
+unset KEY
+
+# The desktop app needs an X display: use the runner's screen when there is one, otherwise start Xvfb.
+if [ -z "${DISPLAY:-}" ]; then
+  if [ -e /tmp/.X11-unix/X0 ]; then export DISPLAY=:0; else export DISPLAY=:99; fi
+fi
+N=${DISPLAY#:}; N=${N%%.*}
+if [ ! -e "/tmp/.X11-unix/X$N" ] && command -v Xvfb >/dev/null; then
+  Xvfb ":$N" -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 </dev/null &
+  for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$N" ] && break; sleep 0.1; done
+fi
+
+exec "$REAL" "$@"

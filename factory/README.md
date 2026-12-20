@@ -18,3 +18,18 @@ parts borrowed from another repository. Warp's validator accepts these files.
 
 To run it, create a factory in Warp from this folder: see
 [Try it on Warp](../docs/try-on-warp.md).
+
+## What the Linux machine needs on Warp
+
+The first run on Warp stopped while the machine was set up. These changes, taken from
+the Uno Lab factory that already works on Warp, fix that and the next likely problems:
+
+- **The machine.** `runners/linux.yaml` uses Warp's own image (`warpdotdev/dev-base`),
+  because Warp runs setup as a regular user and that image has `sudo`. The setup itself
+  is [`scripts/warp-runner/setup.sh`](../scripts/warp-runner/setup.sh).
+- **The Uno license.** Uno's App MCP needs a signed-in Uno account. The workers get it
+  from the Warp secret `UNO_STUDIO_API_KEY`, which holds the license as base64.
+- **Whole numbers.** Warp sends 914 as 914.0, which the App MCP rejects. The
+  `uno-app-mcp` launcher passes the workers' calls through a small fix.
+- **Hot Design.** With a Pro license it opens at launch and covers the app, so the app
+  starts without it (`App.xaml.cs`).

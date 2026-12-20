@@ -56,3 +56,18 @@ Run these commands from the folder that holds the app's solution (`.sln` or
 Report pass or fail for each criterion, with the screenshot that shows it. For
 "before" screenshots, run the same steps on the main branch first, and save them
 as `screenshots/before-<screen>.png`.
+
+## On Warp's runner
+
+- `uno-devserver` here is a wrapper from `scripts/warp-runner`. It adds the Uno
+  license from `UNO_STUDIO_API_KEY` and starts a screen when there is none.
+  `UNO_STUDIO_API_KEY` is a credential: never print it, list environment
+  variables, or write it to a file, log, commit, issue or pull request.
+- If `uno-devserver app` is not available, do the same steps with the `uno-app`
+  MCP tools. If neither offers `uno_app_start`, report that the Uno tools or the
+  license are missing. Do not try to work around the license.
+- If an `uno-app` tool fails with a generic error, quote the `fail:`, `warn:` and
+  exception lines from `/tmp/uno-app-mcp.log`.
+- Open every screenshot before you report it and describe only what it shows. If
+  something covers the app, such as the Hot Design panel, say so and do not call
+  the check passed.

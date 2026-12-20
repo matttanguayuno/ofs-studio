@@ -75,6 +75,10 @@ Steps:
 - **The app checks can't start.** The checks use Uno's tools to run the app on a Linux
   machine with a screen. If Uno asks for a sign-in there, or the app won't open, the report
   will say so. That is useful to know too.
+- **No Uno license on the machine.** The workers read it from the Warp secret
+  `UNO_STUDIO_API_KEY` (Settings, then Secrets), which holds your Uno Platform license as
+  base64. Without it, Uno's app tools are not offered. See the factory's
+  [README](../factory/README.md#what-the-linux-machine-needs-on-warp).
 - **No web browser on Warp's machine.** The web version is then only built, not opened.
   The desktop version is still checked and screenshotted.
 - **The Start plan's editor looks different from these steps.** Cowork should describe

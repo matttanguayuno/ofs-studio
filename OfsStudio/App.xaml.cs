@@ -34,7 +34,8 @@ public partial class App : Application
 
         MainWindow = new Window();
 #if DEBUG
-        MainWindow.UseStudio();
+        // With a Pro license Hot Design opens at launch and covers the UI that agents need to check.
+        MainWindow.UseStudio(launchHotDesignOnStart: false);
 #endif
 
 
