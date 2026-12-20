@@ -395,7 +395,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             View = StudioView.Document;
             SelectExplorer(file.Path);
         });
-        if (line > 0) Document.RevealLine(line);
+        if (line > 0) _dispatcher.TryEnqueue(() => Document.RevealLine(line));
     }
 
     [RelayCommand]
