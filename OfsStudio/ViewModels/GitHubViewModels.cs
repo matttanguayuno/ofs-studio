@@ -37,6 +37,12 @@ public sealed partial class GitHubOpenViewModel : ObservableObject
     [ObservableProperty]
     private string _link = "";
 
+    /// <summary>The dialog starts opening the link as soon as it shows (for a link given in the web address).</summary>
+    public bool OpenAtOnce { get; set; }
+
+    /// <summary>The folder of the factory to open when the repository holds several, or null to ask.</summary>
+    public string? WantedFactory { get; set; }
+
     [ObservableProperty]
     private string _token = "";
 

@@ -56,6 +56,18 @@ public sealed partial class MainViewModel
         await ShowGitHubDialogAsync(dialog, NextGitHubStepAsync);
     }
 
+    /// <summary>
+    /// Opens a GitHub link given in the web address (?open=…, with &amp;factory=… naming one factory of several): the
+    /// "See it in OFS Studio" links of the factory check on pull requests come here. A pull request opens on its
+    /// changes. The dialog shows the progress, and stays up with the error if GitHub refuses.
+    /// </summary>
+    public async Task OpenLinkAsync(string link, string? factory)
+    {
+        if (ShowGitHubDialogAsync is null) return;
+        var dialog = new GitHubOpenViewModel { Link = link, Token = _lastToken, OpenAtOnce = true, WantedFactory = factory };
+        await ShowGitHubDialogAsync(dialog, NextGitHubStepAsync);
+    }
+
     /// <summary>The dialog's Open button. Returns true when a factory was opened (the dialog then closes).</summary>
     private async Task<bool> NextGitHubStepAsync(GitHubOpenViewModel d)
     {
@@ -116,6 +128,7 @@ public sealed partial class MainViewModel
             }
 
             if (roots.Count == 1) return await OpenGitHubFactoryAsync(d, roots[0]);
+            if (d.WantedFactory is { } wanted && roots.Contains(wanted)) return await OpenGitHubFactoryAsync(d, wanted);
 
             // In a repository of many factories, a pull request or a branch usually changes one: put those first.
             IReadOnlyList<string> changed = [];

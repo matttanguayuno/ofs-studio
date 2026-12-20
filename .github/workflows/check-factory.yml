@@ -1,0 +1,38 @@
+# Checks the factory in factory/ (and the checker itself) on every pull request and push to main. On a pull request
+# it comments a diagram of what changed. Other repositories use the same check with `uses: matttanguayuno/ofs-studio@main`.
+name: Check factory
+
+on:
+  pull_request:
+    paths:
+      - "factory/**"
+      - "Ofs.Core/**"
+      - "Ofs.Check/**"
+      - "action.yml"
+      - ".github/workflows/check-factory.yml"
+  push:
+    branches: [main]
+    paths:
+      - "factory/**"
+      - "Ofs.Core/**"
+      - "Ofs.Check/**"
+      - "action.yml"
+      - ".github/workflows/check-factory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: check-factory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          path: factory

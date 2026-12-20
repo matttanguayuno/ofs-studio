@@ -34,7 +34,13 @@ public sealed partial class MainPage : Page
             SamplesMenu.Items.Add(item);
         }
 
-        Loaded += (_, _) => ViewModel.ApplyStartupOptions();
+        Loaded += (_, _) =>
+        {
+            ViewModel.ApplyStartupOptions();
+#if __WASM__
+            if (Services.BrowserHistory.TakeOpenLink() is [{ Length: > 0 } link, var factory]) _ = ViewModel.OpenLinkAsync(link, factory is { Length: > 0 } ? factory : null);
+#endif
+        };
     }
 
     public MainViewModel ViewModel { get; }
@@ -182,15 +188,26 @@ public sealed partial class MainPage : Page
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
-        dialog.PrimaryButtonClick += async (_, e) =>
+        async void Open()
         {
-            e.Cancel = true;
             if (model.IsBusy) return;
             dialog.IsPrimaryButtonEnabled = false;
             var done = await next(model);
             dialog.IsPrimaryButtonEnabled = true;
             if (done) dialog.Hide();
             else if (model.IsPickingFactory) dialog.PrimaryButtonText = "Open this factory";
+        }
+
+        dialog.PrimaryButtonClick += (_, e) =>
+        {
+            e.Cancel = true;
+            Open();
+        };
+        dialog.Opened += (_, _) =>
+        {
+            if (!model.OpenAtOnce) return;
+            model.OpenAtOnce = false;
+            Open();
         };
         await dialog.ShowAsync();
     }

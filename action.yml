@@ -1,0 +1,147 @@
+# Check AI factories: checks every Open Factory Spec factory in a repository, and on a pull request comments a
+# diagram of what changed. The checker is Ofs.Check (OFS Studio's core library, run from the command line).
+#
+#   - uses: actions/checkout@v7
+#   - uses: matttanguayuno/ofs-studio@main
+#
+# Commenting needs `permissions: pull-requests: write` in the workflow. See README.md, "Check factories on pull requests".
+name: Check AI factories
+description: Checks Open Factory Spec factories on every pull request, and comments a diagram of what changed.
+author: OFS Studio
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  path:
+    description: >-
+      Where to look for factories, relative to the repository root, one folder per line. Every folder under them that
+      holds a factory.yaml is checked. Default: the whole repository.
+    required: false
+    default: "."
+  comment:
+    description: >-
+      Comment the report on the pull request, and update that same comment on later pushes. Needs the workflow's
+      `pull-requests: write` permission. The report is always in the job summary too.
+    required: false
+    default: "true"
+  fail-on:
+    description: "When the check fails: error (default), warning, or never."
+    required: false
+    default: error
+  token:
+    description: Token used to comment, and to read borrowed parts (imports) from GitHub.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  errors:
+    description: How many errors were found.
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: How many warnings were found.
+    value: ${{ steps.check.outputs.warnings }}
+  report:
+    description: Path of the report, in Markdown.
+    value: ${{ steps.check.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    # Built from the action's own folder, so the repository being checked can pin any .NET version it likes.
+    - name: Build the factory checker
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: dotnet build Ofs.Check/Ofs.Check.csproj -c Release -o "$RUNNER_TEMP/ofs-check" --nologo -v quiet
+
+    - name: Get the version the pull request starts from
+      if: github.event.pull_request.base.sha != ''
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        if ! git rev-parse --git-dir > /dev/null 2>&1; then
+          echo "::error title=Factory check::Check out the repository first: add 'uses: actions/checkout@v7' before this step."
+          exit 1
+        fi
+        dir="$RUNNER_TEMP/ofs-check-base"
+        rm -rf "$dir" && mkdir -p "$dir"
+        if git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null || git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"; then
+          git archive "$BASE_SHA" | tar -x -C "$dir"
+          echo "OFS_CHECK_BASE=$dir" >> "$GITHUB_ENV"
+        else
+          echo "::warning title=Factory check::Couldn't fetch $BASE_SHA, where the pull request starts, so the report won't say what changed."
+        fi
+
+    - name: Check the factories
+      id: check
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+        LINK: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.pull_request.head.sha || github.sha }}/
+        PULL_URL: ${{ github.event.pull_request.html_url }}
+        TREE_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
+      run: |
+        if ! git rev-parse --git-dir > /dev/null 2>&1 && [ ! -f "$GITHUB_WORKSPACE/factory.yaml" ]; then
+          echo "::warning title=Factory check::The workspace looks empty. Add 'uses: actions/checkout@v7' before this step."
+        fi
+        report="$RUNNER_TEMP/ofs-check.md"
+        folders=()
+        while IFS= read -r line; do
+          line="${line#"${line%%[![:space:]]*}"}"
+          line="${line%"${line##*[![:space:]]}"}"
+          [ -n "$line" ] && folders+=("$line")
+        done <<< "$INPUT_PATH"
+        extra=()
+        [ -n "${OFS_CHECK_BASE:-}" ] && extra+=(--base "$OFS_CHECK_BASE")
+        if [ -n "$PULL_URL" ]; then extra+=(--pull "$PULL_URL"); else extra+=(--tree "$TREE_URL"); fi
+        set +e
+        dotnet "$RUNNER_TEMP/ofs-check/ofs-check.dll" --repo "$GITHUB_WORKSPACE" --report "$report" --link "$LINK" \
+          --fail-on "$FAIL_ON" "${extra[@]}" "${folders[@]}"
+        code=$?
+        set -e
+        echo "exit=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$report" ]; then
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event.pull_request.number != '' && steps.check.outputs.report != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPORT: ${{ steps.check.outputs.report }}
+      run: |
+        # One comment per pull request: find the one an earlier run left (it starts with the marker) and update it.
+        id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+          --jq '.[] | select(.body | startswith("<!-- ofs-check -->")) | .id' 2> /dev/null | tail -n 1) || id=""
+        body=$(jq -n --rawfile b "$REPORT" '{body: $b}')
+        if [ -n "$id" ]; then
+          out=$(printf '%s' "$body" | gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input - 2>&1 > /dev/null) && ok=1 || ok=""
+        else
+          out=$(printf '%s' "$body" | gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --input - 2>&1 > /dev/null) && ok=1 || ok=""
+        fi
+        if [ -z "$ok" ]; then
+          echo "::warning title=Factory check::Couldn't comment on the pull request: ${out//$'\n'/ }. Give the workflow 'permissions: pull-requests: write'. Pull requests from forks can't be commented on with the default token. The report is in the job summary."
+        fi
+
+    - name: Stop when the check failed
+      if: steps.check.outputs.exit != '0'
+      shell: bash
+      env:
+        CODE: ${{ steps.check.outputs.exit }}
+      run: |
+        if [ "$CODE" = "1" ]; then
+          echo "The factory check found problems: they are listed above, in the job summary, and on the pull request."
+        else
+          echo "The factory checker couldn't run: see the 'Check the factories' step."
+        fi
+        exit 1

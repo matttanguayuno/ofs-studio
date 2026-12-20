@@ -14,5 +14,19 @@
         push: function (place) { history.pushState(state(place), ""); },
         replace: function (place) { history.replaceState(state(place), ""); },
         go: function (delta) { if (delta !== 0) history.go(delta); },
+        // A web address such as ?open=<GitHub link>&factory=<folder> opens that factory: the factory check's links
+        // on pull requests come here. Returns [link, folder] and takes them out of the address, so a reload or a
+        // later page of the app does not open them again.
+        takeOpenLink: function () {
+            const url = new URL(window.location.href);
+            const open = url.searchParams.get("open") || "";
+            const factory = url.searchParams.get("factory") || "";
+            if (open) {
+                url.searchParams.delete("open");
+                url.searchParams.delete("factory");
+                history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+            }
+            return [open, factory];
+        },
     };
 })();

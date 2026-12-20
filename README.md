@@ -103,6 +103,41 @@ Every edit, on the diagram or in the inspector, is a surgical text edit of `fact
 |---|---|
 | ![Validation](docs/screenshots/validation.png) | ![Worker file](docs/screenshots/worker-file.png) |
 
+## Check factories on pull requests
+
+The repository is also a GitHub Action. It checks every factory in a repository the way OFS Studio does, and on a pull request it comments what changed: a diagram of the blueprint with new stages in green, removed ones in red and changed ones in amber, the list of changes, and every problem with a link to its line. Later pushes update the same comment. Problems also show on the pull request's files, and the job fails when there are errors. Each factory in the comment links to OFS Studio, which opens the pull request on its changes.
+
+```yaml
+# .github/workflows/check-factory.yml
+name: Check factory
+on: [pull_request, push]
+permissions:
+  contents: read
+  pull-requests: write   # to comment
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: matttanguayuno/ofs-studio@main
+        with:
+          path: factory        # optional: where to look (default: the whole repository), one folder per line
+          # fail-on: warning   # optional: error (default), warning or never
+          # comment: false     # optional: only the job summary
+```
+
+Borrowed parts (`imports`) are read from GitHub with the workflow's token. Pull requests from forks get the report in the job summary, since the default token can't comment there. This repository checks its own [`factory`](factory) with [`.github/workflows/check-factory.yml`](.github/workflows/check-factory.yml).
+
+The same check runs from the command line:
+
+```bash
+dotnet run --project Ofs.Check -- --base ../main-copy --report report.md factory
+```
+
+`--base` is a copy of the version to compare with, `--report` writes the Markdown comment, and `--help` lists the rest. It exits with 1 when there are errors.
+
+A link such as `https://matttanguayuno.github.io/ofs-studio/?open=<GitHub link>` opens that link in OFS Studio (add `&factory=<folder>` to pick one of several factories).
+
 ## Its own AI factory
 
 The [`factory`](factory) folder is an AI factory that works on OFS Studio itself: label an issue `ui` and it writes acceptance criteria, makes the change, runs the desktop app to check it with screenshots, and asks a person to approve them before the pull request leaves draft. It is built from the [Uno Platform factory components](https://github.com/matttanguayuno/factory-components) and written in Warp's format (`v1alpha1`), which Warp's validator accepts. [Try it on Warp](docs/try-on-warp.md) says how to set it up, including what to give Claude Cowork.
@@ -111,9 +146,10 @@ The [`factory`](factory) folder is an AI factory that works on OFS Studio itself
 
 | Project | What it holds |
 |---|---|
-| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – the blueprint's layered layout and edge routing, and the factory map (what starts each worker, where it runs, what checks it)<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Parts` – a shared parts library: its packs and parts, and a pack written out as a factory<br>• `Sharing` – imports and `extends` (OFS §4.1): reading the borrowed sources and putting the parts they lend into the factory<br>• `Samples` |
+| `Ofs.Core` | The OFS logic as a plain `net10.0` library with no UI dependency:<br>• `Workspace` – the in-memory tree and file classification<br>• `Yaml` – parsing with line mapping and frontmatter<br>• `Model` – resources, blueprint model, effective settings<br>• `Validation` – JSON Schema checks and SPEC §5 rules<br>• `Graph` – the blueprint's layered layout and edge routing, and the factory map (what starts each worker, where it runs, what checks it)<br>• `Editing` – comment-preserving YAML edits<br>• `GitHub` – links, branches and files through GitHub's REST API<br>• `Compare` – what differs between two versions of a factory, and line diffs<br>• `Parts` – a shared parts library: its packs and parts, and a pack written out as a factory<br>• `Sharing` – imports and `extends` (OFS §4.1): reading the borrowed sources and putting the parts they lend into the factory<br>• `Checking` – the factory check: finding every factory in a repository, comparing each with the base of a pull request, and writing the report (Markdown with Mermaid diagrams) and the GitHub annotations<br>• `Samples` |
+| `Ofs.Check` | The factory check as a command-line tool (`ofs-check`), which `action.yml` runs. |
 | `OfsStudio` | The Uno Platform app (MVVM with CommunityToolkit, Material theme with a custom palette). `Controls/BlueprintCanvas` draws the precomputed layout, and `Controls/FactoryMapView` draws the Overview's map. |
-| `OfsStudio.Tests` | 93 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub), comparison, parts library and borrowed parts (against a copy of the Uno parts in `Data/uno-parts` and of the Contoso example in `Data/contoso-field`). The editor tests re-validate every edited document. |
+| `OfsStudio.Tests` | 100 tests for the analyzer, effective settings, layout, factory map, editor, GitHub reader (against an in-memory fake of GitHub), comparison, parts library, borrowed parts and the factory check (against a copy of the Uno parts in `Data/uno-parts` and of the Contoso example in `Data/contoso-field`). The editor tests re-validate every edited document. |
 
 Because `Ofs.Core` has no UI dependency, it can be reused elsewhere, for example by Studio or a CLI linter.
 

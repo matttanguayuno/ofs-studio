@@ -20,6 +20,11 @@ internal sealed partial class BrowserHistory : IBrowserHistory
     [JSImport("globalThis.ofsStudioHistory.go")]
     private static partial void GoBy(int delta);
 
+    /// <summary>The GitHub link and factory folder of a web address such as ?open=…&amp;factory=…, read once.</summary>
+    [JSImport("globalThis.ofsStudioHistory.takeOpenLink")]
+    [return: JSMarshalAs<JSType.Array<JSType.String>>]
+    internal static partial string[] TakeOpenLink();
+
     public void Push(int place) => PushEntry(place);
 
     public void Replace(int place) => ReplaceEntry(place);
