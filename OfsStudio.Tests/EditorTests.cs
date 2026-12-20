@@ -37,6 +37,14 @@ public class EditorTests
     }
 
     [Test]
+    public void Problems_heading_reflects_the_diagnostic_count()
+    {
+        ProblemHeading.ForCount(0).Should().Be("Problems");
+        ProblemHeading.ForCount(1).Should().Be("Problems (1)");
+        ProblemHeading.ForCount(2).Should().Be("Problems (2)");
+    }
+
+    [Test]
     public void Set_scalar_keeps_comments()
     {
         var t = YamlEditor.SetScalar(Doc, ["name"], "renamed");
