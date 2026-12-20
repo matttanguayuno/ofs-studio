@@ -104,7 +104,7 @@ blueprint:
 
     accessibility:
       displayName: Accessibility check
-      worker: reviewer
+      worker: verifier
       prompt: >-
         Go through the changed screens with the keyboard alone and with a screen
         reader, and list anything that can't be reached or isn't announced.
