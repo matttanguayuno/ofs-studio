@@ -348,8 +348,11 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
             case ExplorerKind.Changes:
                 ShowChanges();
                 break;
-            case ExplorerKind.File when item.File is not null:
+            case ExplorerKind.File or ExplorerKind.TextFile when item.File is not null:
                 OpenFile(item.File.Path);
+                break;
+            case ExplorerKind.TextLine when item.File is not null:
+                OpenFile(item.File.Path, item.Line);
                 break;
             case ExplorerKind.Header:
                 ToggleSection(item);
@@ -513,6 +516,7 @@ public sealed partial class MainViewModel : ObservableObject, IStudioHost
         }
 
         UpdateExplorerBadges();
+        RefreshTextMatches();
         UpdateDirty();
         Overview.Refresh();
         Blueprint.Refresh();
