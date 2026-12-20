@@ -12,6 +12,8 @@ public sealed partial class MainPage : Page
     {
         ViewModel = new MainViewModel();
         InitializeComponent();
+        DocumentView.Connect(ViewModel.Document);
+        ViewModel.Document.RevealLineRequested += DocumentView.RevealLine;
         ViewModel.ConfirmDiscardAsync = ConfirmDiscardAsync;
         ViewModel.ShowGitHubDialogAsync = ShowGitHubDialogAsync;
         ViewModel.SwitchBranchPicker.Picked += () => BranchFlyout.Hide();

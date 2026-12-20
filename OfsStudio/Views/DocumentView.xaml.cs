@@ -67,21 +67,8 @@ public sealed partial class DocumentView : UserControl
     public DocumentView()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) =>
-        {
-            Bindings.Update();
-            if (_subscribed is not null)
-            {
-                _subscribed.RevealLineRequested -= OnRevealLine;
-                _subscribed.PropertyChanged -= OnViewModelChanged;
-            }
-            _subscribed = ViewModel;
-            if (_subscribed is not null)
-            {
-                _subscribed.RevealLineRequested += OnRevealLine;
-                _subscribed.PropertyChanged += OnViewModelChanged;
-            }
-        };
+        DataContextChanged += (_, _) => SubscribeToViewModel(ViewModel);
+        Loaded += (_, _) => SubscribeToViewModel(ViewModel);
         Editor.TextChanged += (_, _) =>
         {
             _lineCount = CountLines(Editor.Text ?? "");
@@ -101,6 +88,26 @@ public sealed partial class DocumentView : UserControl
     }
 
     public DocumentViewModel? ViewModel => DataContext as DocumentViewModel;
+
+    /// <summary>Wires view-model property changes after a data-context change or an explicit host connection.</summary>
+    public void Connect(DocumentViewModel viewModel) => SubscribeToViewModel(viewModel);
+
+    /// <summary>Reveals a 1-based line requested by the host's document model.</summary>
+    public void RevealLine(int line) => OnRevealLine(line);
+
+    private void SubscribeToViewModel(DocumentViewModel? viewModel)
+    {
+        if (_subscribed == viewModel) return;
+        if (_subscribed is not null)
+        {
+            _subscribed.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _subscribed = viewModel;
+        if (_subscribed is null) return;
+        Bindings.Update();
+        _subscribed.PropertyChanged += OnViewModelChanged;
+    }
 
     /// <summary>Finds the editor's scroll viewer and text element once its template is realized.</summary>
     private void AttachEditorParts()
