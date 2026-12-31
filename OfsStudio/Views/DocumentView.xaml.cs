@@ -58,6 +58,14 @@ public sealed partial class DocumentView : UserControl
         if (ViewModel?.BorrowedUrl is { } url) await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
     }
 
+    private void OnCopyPath(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.Path is not { Length: > 0 } path) return;
+        var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        package.SetText(path);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+    }
+
     // Another file, or a problem picked in the panel: show the file again.
     private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

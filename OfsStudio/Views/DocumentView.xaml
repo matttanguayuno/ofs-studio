@@ -56,6 +56,7 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <!-- The file's icon, with a dot when it has unsaved changes. -->
         <Grid VerticalAlignment="Center">
@@ -66,12 +67,17 @@
                    ToolTipService.ToolTip="{x:Bind ViewModel.Path, Mode=OneWay}" />
         <TextBlock x:Name="SchemaText" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.SchemaText, Mode=OneWay}" />
         <!-- On a phone the panel on the right opens over the file instead. -->
-        <Button x:Name="DetailsToggle" Grid.Column="3" Margin="0,-6,-8,-6" Padding="10,6,10,6" VerticalAlignment="Center" Click="OnDetailsToggle" Style="{StaticResource GhostButtonStyle}" Visibility="Collapsed"
+        <Button x:Name="DetailsToggle" Grid.Column="3" Margin="0,-6,0,-6" Padding="10,6,10,6" VerticalAlignment="Center" Click="OnDetailsToggle" Style="{StaticResource GhostButtonStyle}" Visibility="Collapsed"
                 AutomationProperties.Name="Details and problems">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <FontIcon x:Name="DetailsGlyph" FontSize="13" Glyph="&#xE946;" />
             <TextBlock x:Name="DetailsLabel" Text="Details" />
           </StackPanel>
+        </Button>
+        <!-- Copies the path exactly as the bar shows it. -->
+        <Button x:Name="CopyPathButton" Grid.Column="4" Margin="0,-6,-8,-6" VerticalAlignment="Center" Click="OnCopyPath" Style="{StaticResource ToolIconButtonStyle}"
+                AutomationProperties.AutomationId="CopyPathButton" AutomationProperties.Name="Copy path" ToolTipService.ToolTip="Copy path">
+          <FontIcon FontSize="14" Glyph="&#xE8C8;" />
         </Button>
       </Grid>
 
