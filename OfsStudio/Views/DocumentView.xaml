@@ -62,8 +62,22 @@
           <FontIcon FontSize="14" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
           <Ellipse Width="7" Height="7" Margin="0,-3,-4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource PrimaryBrush}" Visibility="{x:Bind ViewModel.IsDirty, Mode=OneWay}" ToolTipService.ToolTip="Unsaved changes" />
         </Grid>
-        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" FontSize="13" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind ViewModel.Path, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                   ToolTipService.ToolTip="{x:Bind ViewModel.Path, Mode=OneWay}" />
+        <!-- The path, and right after it a button that copies it exactly as shown. Left-aligned, so the path takes only the width it needs and trims when space runs out. -->
+        <Grid Grid.Column="1" HorizontalAlignment="Left" ColumnSpacing="6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource CodeTextStyle}" FontSize="13" Foreground="{ThemeResource OnSurfaceBrush}" Text="{x:Bind ViewModel.Path, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                     ToolTipService.ToolTip="{x:Bind ViewModel.Path, Mode=OneWay}" />
+          <Button x:Name="CopyPathButton" Grid.Column="1" Margin="0,-6,0,-6" Padding="8,4,8,4" MinHeight="0" VerticalAlignment="Center" Click="OnCopyPath" Style="{StaticResource GhostButtonStyle}" Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                  AutomationProperties.AutomationId="CopyPathButton" AutomationProperties.Name="Copy path" ToolTipService.ToolTip="Copy path">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon FontSize="13" Glyph="&#xE8C8;" />
+              <TextBlock x:Name="CopyPathLabel" FontSize="12" Text="Copy path" />
+            </StackPanel>
+          </Button>
+        </Grid>
         <TextBlock x:Name="SchemaText" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource BodySmall}" Text="{x:Bind ViewModel.SchemaText, Mode=OneWay}" />
         <!-- On a phone the panel on the right opens over the file instead. -->
         <Button x:Name="DetailsToggle" Grid.Column="3" Margin="0,-6,-8,-6" Padding="10,6,10,6" VerticalAlignment="Center" Click="OnDetailsToggle" Style="{StaticResource GhostButtonStyle}" Visibility="Collapsed"
