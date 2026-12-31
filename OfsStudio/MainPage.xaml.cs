@@ -27,7 +27,10 @@ public sealed partial class MainPage : Page
             if (e.PropertyName == nameof(MainViewModel.IsGitHub)) UpdateSaveButton();
         };
         SizeChanged += (_, e) => UpdateLayoutMode(e.NewSize.Width);
+        // A page-wide shortcut otherwise shows its keys (such as "Alt+Left") in a tooltip wherever the pointer rests.
+        KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         SetUpBack();
+        SetUpSearchShortcut();
 
         foreach (var sample in ViewModel.Samples)
         {
@@ -70,8 +73,6 @@ public sealed partial class MainPage : Page
             KeyboardAccelerators.Add(accelerator);
         }
 
-        // A page-wide shortcut otherwise shows an "Alt+Left" tooltip wherever the pointer rests.
-        KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
             var buttons = e.GetCurrentPoint(this).Properties;
@@ -80,6 +81,42 @@ public sealed partial class MainPage : Page
             (buttons.IsXButton1Pressed ? ViewModel.GoBackCommand : ViewModel.GoForwardCommand).Execute(null);
         }), true);
 #endif
+    }
+
+    /// <summary>
+    /// Ctrl+K, from any page of an open factory and even while typing in the file editor, puts the cursor in the left
+    /// menu's search box and selects what it holds, so typing replaces it. When the menu is a drawer, it opens first.
+    /// </summary>
+    private void SetUpSearchShortcut()
+    {
+        var accelerator = new KeyboardAccelerator { Key = VirtualKey.K, Modifiers = VirtualKeyModifiers.Control };
+        accelerator.Invoked += (_, e) =>
+        {
+            if (!ViewModel.HasWorkspace) return;
+            e.Handled = true;
+            FocusSearch();
+        };
+        KeyboardAccelerators.Add(accelerator);
+    }
+
+    private void FocusSearch()
+    {
+        void Focus()
+        {
+            SearchBox.Focus(FocusState.Keyboard);
+            SearchBox.SelectAll();
+        }
+
+        if (_compact == true && !_menuOpen)
+        {
+            SetMenuOpen(true);
+            // The drawer has just been shown: the box can take the focus once it has been laid out.
+            DispatcherQueue.TryEnqueue(Focus);
+        }
+        else
+        {
+            Focus();
+        }
     }
 
     // Below this width (a phone, or a narrow window) the left menu becomes a drawer behind the menu button, and the
