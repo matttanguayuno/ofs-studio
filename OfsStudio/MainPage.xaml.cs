@@ -28,6 +28,7 @@ public sealed partial class MainPage : Page
         };
         SizeChanged += (_, e) => UpdateLayoutMode(e.NewSize.Width);
         SetUpBack();
+        SetUpSearchShortcut();
 
         foreach (var sample in ViewModel.Samples)
         {
@@ -70,8 +71,6 @@ public sealed partial class MainPage : Page
             KeyboardAccelerators.Add(accelerator);
         }
 
-        // A page-wide shortcut otherwise shows an "Alt+Left" tooltip wherever the pointer rests.
-        KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
             var buttons = e.GetCurrentPoint(this).Properties;
@@ -80,6 +79,37 @@ public sealed partial class MainPage : Page
             (buttons.IsXButton1Pressed ? ViewModel.GoBackCommand : ViewModel.GoForwardCommand).Execute(null);
         }), true);
 #endif
+    }
+
+    /// <summary>
+    /// Ctrl+K, from anywhere in an open factory (the editor included), puts the cursor in the left menu's
+    /// <b>Search files</b> box and selects its text, so typing replaces it; in a drawer, it opens the drawer first.
+    /// </summary>
+    private void SetUpSearchShortcut()
+    {
+        var accelerator = new KeyboardAccelerator { Key = VirtualKey.K, Modifiers = VirtualKeyModifiers.Control };
+        // Handled keeps the "k" out of the editor, and in a browser stops the browser's own Ctrl+K.
+        accelerator.Invoked += (_, e) => e.Handled = FocusSearch();
+        KeyboardAccelerators.Add(accelerator);
+
+        // A page-wide shortcut otherwise shows a "Ctrl+K" (or "Alt+Left") tooltip wherever the pointer rests.
+        KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+    }
+
+    /// <summary>Puts the cursor in <b>Search files</b>; does nothing (and returns false) when no factory is shown.</summary>
+    private bool FocusSearch()
+    {
+        if (!ViewModel.HasWorkspace) return false;
+        if (_compact == true && !_menuOpen)
+        {
+            SetMenuOpen(true);
+            Menu.UpdateLayout();
+        }
+
+        if (SearchBox.Focus(FocusState.Keyboard)) SearchBox.SelectAll();
+        // The drawer may not be laid out yet the first time it opens: try again once it is.
+        else DispatcherQueue.TryEnqueue(() => { if (SearchBox.Focus(FocusState.Keyboard)) SearchBox.SelectAll(); });
+        return true;
     }
 
     // Below this width (a phone, or a narrow window) the left menu becomes a drawer behind the menu button, and the

@@ -363,7 +363,7 @@
         <StackPanel Grid.Row="1" Padding="16,2,16,6" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0" Spacing="10">
           <TextBlock Margin="0,14,0,0" FontWeight="SemiBold" Foreground="{ThemeResource OnSurfaceVariantBrush}" Style="{StaticResource LabelLarge}" Text="What's inside" />
           <Grid>
-            <TextBox Padding="30,6,30,6" PlaceholderText="Search files" Style="{StaticResource CompactTextBoxStyle}"
+            <TextBox x:Name="SearchBox" Padding="30,6,30,6" PlaceholderText="Search files" Style="{StaticResource CompactTextBoxStyle}" ToolTipService.ToolTip="Search files (Ctrl+K)"
                      Text="{x:Bind ViewModel.ExplorerFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="Search the factory's files by name or text" />
             <FontIcon Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource OnSurfaceVariantBrush}" Glyph="&#xE721;" IsHitTestVisible="False" />
