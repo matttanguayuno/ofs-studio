@@ -53,6 +53,29 @@ public sealed partial class DocumentView : UserControl
 
     private void OnDetailsToggle(object sender, RoutedEventArgs e) => ShowDetails(!_detailsShown);
 
+    private int _copyCount;
+
+    private async void OnCopyPath(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.Path is not { Length: > 0 } path) return;
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(path);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+
+        // "Copied", with a check mark, for two seconds says it worked.
+        var count = ++_copyCount;
+        ShowCopied(true);
+        await Task.Delay(2000);
+        if (count == _copyCount) ShowCopied(false);
+    }
+
+    private void ShowCopied(bool copied)
+    {
+        CopyPathGlyph.Glyph = copied ? "\uE73E" : "\uE8C8";
+        CopyPathLabel.Text = copied ? "Copied" : "Copy path";
+        AutomationProperties.SetName(CopyPathButton, copied ? "Copied" : "Copy path");
+    }
+
     private async void OnBorrowedLink(object sender, RoutedEventArgs e)
     {
         if (ViewModel?.BorrowedUrl is { } url) await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
