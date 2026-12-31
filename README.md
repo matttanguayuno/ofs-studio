@@ -91,7 +91,7 @@ A blueprint that `extends` one borrowed from GitHub is drawn from the borrowed f
 
 Every edit, on the diagram or in the inspector, is a surgical text edit of `factory.yaml`: comments, key order and formatting are kept.
 
-**Text editing.** Any file in the tree can be edited as text, with line numbers. The bar above the editor shows the file's path, and an icon-only button at its right end (tooltip **Copy path**) copies that path exactly as shown, such as `stages/spec.md`; it stays there on a phone-size window too. Every file is re-validated after a short pause, and its Details panel labels the problem list as **Problems** or **Problems (n)** as diagnostics appear.
+**Text editing.** Any file in the tree can be edited as text, with line numbers. The bar above the editor shows the file's path, and right next to it a **Copy path** button (a copy icon and the words *Copy path*) copies that path exactly as shown, such as `stages/spec.md`; after a click it reads *Copied* for 2 seconds. It works the same on a phone-size window. Every file is re-validated after a short pause, and its Details panel labels the problem list as **Problems** or **Problems (n)** as diagnostics appear.
 
 **Validation.** Each file is checked against the official JSON Schemas (bundled from spec commit `131a6e0`). The cross-file rules of SPEC §5 are checked too: exactly one foreman, a reachable `end`, globally unique stage names, reserved names, existing runners and repositories, automation targets, scorer and benchmark consistency, skill frontmatter, and more. Messages are rewritten to be readable and point to a file and line. Clicking a problem opens the file at that line.
 
